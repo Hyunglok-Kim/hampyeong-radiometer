@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>L-band radiometer at Hampyeong | GIST HydroAI</title>
+<meta name="description" content="Turn the antenna of an L-band radiometer over a Korean rice valley and see what it would receive from the soil, the sky, the Sun and the Milky Way.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Archivo:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/page.css">
+</head>
+<body>
+<main>
+  <header class="top">
+    <p class="site">Hampyeong Cal/Val site, Korea</p>
+    <h1>An antenna that listens to the soil</h1>
+    <p class="lead">Every soil gives off faint microwaves. Wet soil gives off less than dry soil, so an antenna above the field can tell how much water the ground holds. This one starts with the cold night sky, which sets its scale. Then turn it yourself and see what it would receive.</p>
+  </header>
+
+  <section id="sim" aria-label="Simulation of the radiometer">
+    <div class="bar">
+      <div class="seg" id="views" role="group" aria-label="Camera"><button data-v="tower" aria-pressed="true">Tower</button><button data-v="horn">Through the antenna</button><button data-v="field">200 m cell</button><button data-v="cell">1 km cell</button></div>
+      <div class="seg" id="light" role="group" aria-label="What the picture shows"><button data-l="0" aria-pressed="true">Visible light</button><button data-l="1">1.4 GHz</button></div>
+    </div>
+    <div id="stage" tabindex="0" role="application" aria-label="3D view of the tower. Click the ground or the sky to point the antenna, drag to look around, or use the arrow keys to turn the antenna.">
+      <div id="labels" aria-hidden="true"></div>
+      <div id="tip" hidden></div>
+      <p id="hint">Sky calibration at night, sped up. Click anywhere to point the antenna, drag to look around.</p>
+      <div id="scale" hidden><span>Brightness temperature, K</span><div class="ramp"></div><div class="ticks"></div></div>
+      <button id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
+      <p id="wait">Loading the valley…</p>
+    </div>
+    <div class="dock">
+      <div class="col">
+        <h2>Point the antenna at</h2>
+        <div class="picks" id="aims"><button data-a="soil">Soil</button><button data-a="cold" aria-pressed="true">Cold sky</button><button data-a="sun">The Sun</button><button data-a="milky">Milky Way</button></div>
+        <label class="line"><span>Azimuth</span><output id="azOut"></output><input id="az" type="range" min="-62" max="196" step="0.5"></label>
+        <label class="line"><span id="elName">Incidence angle</span><output id="elOut"></output><input id="el" type="range" min="28" max="122" step="0.2"></label>
+      </div>
+      <div class="col">
+        <h2>Time and soil</h2>
+        <div class="clock"><button id="play" aria-pressed="false"><svg viewBox="0 0 16 16" width="13" height="13"><path d="M3 1.5v13l11-6.5z" fill="currentColor"/></svg><span>Play a day</span></button><button id="now">Now</button></div>
+        <label class="line"><span>Time in Korea</span><output id="timeOut"></output><input id="time" type="range" min="0" max="1439" step="1"></label>
+        <label class="line"><span>Soil moisture</span><output id="wetOut"></output><input id="wet" type="range" min="0.05" max="0.5" step="0.01"></label>
+      </div>
+      <div class="col read">
+        <h2>The antenna would receive</h2>
+        <div class="nums"><div class="num h"><b id="tbH">000.0</b><span>K, horizontal</span></div><div class="num v"><b id="tbV">000.0</b><span>K, vertical</span></div></div>
+        <canvas id="strip" height="74" role="img" aria-label="Calculated signal of the last 40 seconds"></canvas>
+        <p id="target"></p>
+      </div>
+    </div>
+    <p class="note"><b>This is a simulation.</b> You are turning a virtual copy, more than 200 times faster than the real tower, and every value is calculated from physical models. The real antenna is run by the lab. The land is shown as a drone saw it on 9 October 2026, with the far fields and the trees simplified. Stars and constellations stand in their true places, but are drawn far brighter than the eye sees them.</p>
+  </section>
+
+  <section class="part" id="soil">
+    <div class="say"><h2>Wet soil looks cold</h2>
+      <p>Water slows microwaves far more than dry minerals do. The wetter the ground, the more of its own radiation it holds back at the surface, and the lower the brightness temperature that reaches the antenna.</p>
+      <p>At 1.4 GHz the waves pass through clouds and thin plants and come from the top few centimetres of soil. This band is reserved for science worldwide, and the SMAP and SMOS satellites use it too.</p>
+      <label class="line"><span>Incidence angle</span><output id="incOut"></output><input id="inc" type="range" min="0" max="65" step="1" value="40"></label></div>
+    <figure><figcaption>Brightness temperature of a field with short grass, calculated</figcaption><div class="chart" id="cSoil"></div></figure>
+  </section>
+
+  <section class="part flip" id="cold">
+    <figure class="sky"><canvas id="dome" width="520" height="520" role="img" aria-label="Map of the sky above the tower at 1.4 GHz"></canvas><p class="cap"><span id="domeTime"></span> KST. North is up, east is left, as you see it lying on your back.</p></figure>
+    <div class="say"><h2>The sky is the cold end of the scale</h2>
+      <p>A thermometer needs two known points. For this antenna the warm one sits inside the instrument, and the cold one is the sky: 2.7 K left from the Big Bang, about 1 K from our galaxy and a few kelvin from the air.</p>
+      <p>The Milky Way is warmer. As the Earth turns it passes through the beam, so the lab looks east, away from the hills, at a time when the galaxy stands elsewhere.</p>
+      <figure class="in"><figcaption>Sky and ground seen by the antenna when it looks east, 24° above the horizon, calculated for today</figcaption><div class="chart low" id="cSky"></div></figure></div>
+  </section>
+
+  <section class="part" id="ruler">
+    <div class="say"><h2>The Sun shows where the antenna points</h2>
+      <p>Nobody can see a microwave beam, but the Sun shines at 1.4 GHz and its place in the sky is known to a hundredth of a degree. The antenna stands still, the Sun drifts through, and the signal rises and falls.</p>
+      <p>If the peak comes early or late, the antenna points somewhere else than its scale says. The height of the peak tells more: solar observatories publish the strength of the Sun every day.</p>
+      <label class="line"><span>Suppose the antenna is off by</span><output id="offOut"></output><input id="off" type="range" min="-6" max="6" step="0.5" value="3"></label>
+      <p class="say2" id="offSay"></p></div>
+    <figure><figcaption>Signal of the Sun while it crosses the beam today, calculated</figcaption><div class="chart" id="cSun"></div></figure>
+  </section>
+
+  <section class="part wide" id="scales">
+    <h2>From one patch of soil to a satellite pixel</h2>
+    <p>One look covers a patch about the size of a room. Satellites see the same valley as a single number. The tower links the two: 47 soil moisture stations stand in the 1 km cell round it, and drones fill the gaps between them.</p>
+    <div class="steps" id="steps"></div>
+  </section>
+
+  <section class="part" id="day" hidden>
+    <div class="say"><h2>Latest day at the tower</h2>
+      <p id="dayText"></p>
+      <button class="go" id="replay">Replay it in the simulation</button>
+      <p class="small">Directions and times only, updated once a day.</p></div>
+    <figure><figcaption>Where the real antenna looked</figcaption><div class="chart" id="cDay"></div></figure>
+  </section>
+
+  <section class="part" id="facts">
+    <div class="say"><h2>The instrument</h2>
+      <table><tbody>
+        <tr><th>Radiometer</th><td>ELBARA-III, built for the validation of L‑band satellites</td></tr>
+        <tr><th>Band</th><td>1400 to 1427 MHz, reserved for passive use</td></tr>
+        <tr><th>Polarization</th><td>Horizontal and vertical</td></tr>
+        <tr><th>Antenna</th><td>Horn, 60 cm wide, half-power beam about 24°, 7 to 8 m above the ground</td></tr>
+        <tr><th>Movement</th><td>258° in azimuth, from 28° incidence up to 32° above the horizon</td></tr>
+        <tr><th>Place</th><td>Hampyeong, Korea, 35.01° N, 126.55° E</td></tr>
+      </tbody></table></div>
+    <div class="say"><h2>Data and contact</h2>
+      <p>Measured brightness temperatures are not public yet. If you would like to work with them, or to use the site for your own satellite or drone product, please <a href="https://www.hydroai.net/contact" target="_top">write to us</a>.</p>
+      <h3>What the simulation is built on</h3>
+      <p class="small">Soil: dielectric model of Mironov et al. (2009), Fresnel reflection and the tau-omega model for plants. Sky: 1.4 GHz survey of Reich, Testori and co-workers. Sun: a quiet day at 75 solar flux units. Antenna: pattern calculated from the size of the horn. Terrain and colours: drone and lidar surveys of the Hampyeong Cal/Val site.</p></div>
+  </section>
+  <footer>GIST HydroAI Lab, Gwangju Institute of Science and Technology</footer>
+</main>
+<script>(function(){var p=new URLSearchParams(location.search);if(p.get("embed")==="1")document.body.classList.add("embed");if(p.get("hidefooter")==="1")document.body.classList.add("nofoot")})()</script>
+<script type="module" src="js/page.js"></script>
+</body>
+</html>

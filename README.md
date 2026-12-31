@@ -1,0 +1,22 @@
+# L-band radiometer at Hampyeong
+
+The public page of the L-band radiometer at the Hampyeong Cal/Val site in Korea, made by the GIST HydroAI Lab. It is shown at https://hydroai.net/data#radiometer.
+
+Visitors turn a virtual copy of the tower and see what its antenna would receive at 1.4 GHz from the soil, the sky, the Sun and the Milky Way. **Everything on the page is calculated.** Measured brightness temperatures are not in this repository. If you would like to work with them, please write to us: https://www.hydroai.net/contact
+
+| Path | What it is |
+|---|---|
+| `index.html`, `css/`, `js/` | The page. `js/model.js` calculates the signal, `js/astro.js` the places of the Sun, the Moon, the planets, the stars and the Milky Way, and `js/world.js` draws the scene |
+| `data/land/` | Terrain, colours and trees round the tower, from the drone and lidar surveys of the site. The far fields are simplified |
+| `data/daily.json` | When and where the real antenna looked during its latest day, in whole degrees. Renewed once a day |
+| `steps/`, `media/` | Still pictures of the page, and the loops shown on hydroai.net. Both come from the simulation |
+| `vendor/` | three.js r160 (MIT licence, see `vendor/three.LICENSE.txt`) |
+
+To look at it on your own computer: `python3 -m http.server` in this folder, then open http://localhost:8000.
+
+## Sources
+
+- Soil: dielectric model of Mironov et al. (2009), Fresnel reflection, tau-omega model for the vegetation
+- Sky at 1.4 GHz: Stockert and Villa Elisa continuum surveys (Reich, Testori and co-workers)
+- Stars: Bright Star Catalogue, 5th edition
+- Planets: approximate elements published by JPL
