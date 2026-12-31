@@ -1,8 +1,8 @@
-# L-band radiometer at Hampyeong
+# L-band radiometer Soil Moisture at NASA-GIST site
 
-The public page of the L-band radiometer at the Hampyeong Cal/Val site in Korea, made by the GIST HydroAI Lab. It is shown at https://hydroai.net/data#radiometer.
+The public page of the L-band radiometer at the NASA-GIST Cal/Val site in Hampyeong, Korea, made by the GIST HydroAI Lab. It is shown at https://hydroai.net/data#radiometer.
 
-Visitors turn a virtual copy of the tower and see what its antenna would receive at 1.4 GHz from the soil, the sky, the Sun and the Milky Way. **Everything on the page is calculated.** Measured brightness temperatures are not in this repository. If you would like to work with them, please write to us: https://www.hydroai.net/contact
+The page opens with a virtual copy of the tower that scans the fields and the woods round it. Visitors turn it themselves and see what its antenna would receive at 1.4 GHz from the soil, the sky, the Sun and the Milky Way. **Everything on the page is calculated.** Measured brightness temperatures are not in this repository. If you would like to work with them, please write to us: https://www.hydroai.net/contact
 
 | Path | What it is |
 |---|---|

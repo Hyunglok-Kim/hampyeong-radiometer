@@ -3,18 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>L-band radiometer at Hampyeong | GIST HydroAI</title>
+<title>L-band radiometer Soil Moisture at NASA-GIST site | GIST HydroAI</title>
 <meta name="description" content="Turn the antenna of an L-band radiometer over a Korean rice valley and see what it would receive from the soil, the sky, the Sun and the Milky Way.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Archivo:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/page.css?v=32412e81">
+<link rel="stylesheet" href="css/page.css?v=5cbd87ed">
 </head>
 <body>
 <main>
   <header class="top">
     <p class="site">Hampyeong Cal/Val site, Korea</p>
     <h1>An antenna that listens to the soil</h1>
-    <p class="lead">Every soil gives off faint microwaves. Wet soil gives off less than dry soil, so an antenna above the field can tell how much water the ground holds. This one starts with the cold night sky, which sets its scale. Then turn it yourself and see what it would receive.</p>
+    <p class="lead">Every soil gives off faint microwaves. Wet soil gives off less than dry soil, so an antenna above the field can tell how much water the ground holds. Here it scans the fields and the woods around it. Take over, turn it yourself and see what it would receive.</p>
   </header>
 
   <section id="sim" aria-label="Simulation of the radiometer">
@@ -25,18 +25,18 @@
     <div id="stage" tabindex="0" role="application" aria-label="3D view of the tower. Move over the ground for a simulated soil moisture, over trees for their water content. Click the ground or the sky to point the antenna, drag to look around, or use the arrow keys to turn the antenna.">
       <div id="labels" aria-hidden="true"></div>
       <div id="tip" hidden><b><i></i><span></span></b><small></small></div>
-      <p id="hint">Sky calibration at night, sped up. Move over the ground to see its soil moisture, click to point the antenna, drag to look around.</p>
+      <p id="hint">Move over the fields or the trees to read a value, click to point the antenna, drag to look around.</p>
       <div id="scale" hidden><span>Brightness temperature, K</span><div class="ramp"></div><div class="ticks"></div></div>
-      <div id="keys" aria-hidden="true"><span></span><div class="ramp"><u hidden></u></div><div class="ticks"></div></div>
+      <div id="keys" aria-hidden="true"><div data-k="moist"><span></span><div class="ramp"><u hidden></u></div><div class="ticks"></div></div><div data-k="water"><span></span><div class="ramp"><u hidden></u></div><div class="ticks"></div></div></div>
       <button id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
       <p id="wait">Loading the valley…</p>
     </div>
     <div class="dock">
       <div class="col">
         <h2>Point the antenna at</h2>
-        <div class="picks" id="aims"><button data-a="soil">Soil</button><button data-a="cold" aria-pressed="true">Cold sky</button><button data-a="sun">The Sun</button><button data-a="milky">Milky Way</button></div>
-        <button id="round" hidden>Scan the soil all round</button>
-        <label class="line"><span>Azimuth</span><output id="azOut"></output><input id="az" type="range" min="-62" max="196" step="0.5"></label>
+        <div class="picks" id="aims"><button data-a="soil">Soil</button><button data-a="cold">Cold sky</button><button data-a="sun">The Sun</button><button data-a="milky">Milky Way</button></div>
+        <button id="round" aria-pressed="true">Scan the fields and the woods</button>
+        <label class="line"><span>Azimuth</span><output id="azOut"><span></span><i></i></output><input id="az" type="range" min="-62" max="196" step="0.5"></label>
         <label class="line"><span id="elName">Incidence angle</span><output id="elOut"></output><input id="el" type="range" min="28" max="122" step="0.2"></label>
       </div>
       <div class="col">
@@ -112,6 +112,6 @@
   <footer>GIST HydroAI Lab, Gwangju Institute of Science and Technology</footer>
 </main>
 <script>(function(){var p=new URLSearchParams(location.search);if(p.get("embed")==="1")document.body.classList.add("embed");if(p.get("hidefooter")==="1")document.body.classList.add("nofoot")})()</script>
-<script type="module" src="js/page.js?v=32412e81"></script>
+<script type="module" src="js/page.js?v=5cbd87ed"></script>
 </body>
 </html>

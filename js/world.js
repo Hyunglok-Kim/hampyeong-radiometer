@@ -2,12 +2,17 @@
    world(box, { film }) -> Promise of the handle at the end of this file. Bearings are clockwise from true north; angle 0 = straight down, 90 = horizon.
    Three.js axes: x east, y up, z south; 0 = the ground at the mast. */
 import * as T from "../vendor/three.module.js";
-import { STARS, FIGURES } from "./skydata.js?v=32412e81";
-import { RAD, clamp, mod, local, toGal, bodies, by, flip, vec, dot, SCALE, loadMap } from "./astro.js?v=32412e81";
-import "./beam.js?v=32412e81";
-import { tower } from "./tower.js?v=32412e81";
+import { STARS, FIGURES } from "./skydata.js?v=5cbd87ed";
+import { RAD, clamp, mod, local, toGal, bodies, by, flip, vec, dot, SCALE, loadMap } from "./astro.js?v=5cbd87ed";
+import "./beam.js?v=5cbd87ed";
+import { tower } from "./tower.js?v=5cbd87ed";
 
 export const TURN = [-62, 196], TILT = [28, 122], CAL = { bearing: 81.5, angles: [106, 110, 114, 118, 122] };          // what the tower can reach; where the cold sky is measured
+/* The scan with which the page and the film open: over the fields from the left to the right, then back over the woods (angles in degrees), and the places where a number stands: bearing, metres from the mast, 1 = a tree.
+   They are chosen so that the map right there and the footprint of the antenna give about the same value. */
+export const SCAN = { fields: 76, woods: 88.5, spots: [[-50, 20], [-36, 53], [-28, 289], [-5.3, 85], [17.1, 81], [40.5, 93], [57.1, 136], [63.2, 45], [-30, 634, 1], [-4.9, 781, 1], [24.5, 270, 1], [38.2, 590, 1]] };
+/** an even turn from 0 to 1 with soft ends (r: their share) */
+export const turn = (x, r = 0.1) => { x = clamp(x, 0, 1); return x < r ? x * x / (2 * r * (1 - r)) : x > 1 - r ? 1 - (1 - x) ** 2 / (2 * r * (1 - r)) : (x - r / 2) / (1 - r); };
 export const LEVELS = [[2.7, 3, 4, 12], [5, 9, 12, 38], [6.3, 28, 22, 78], [8, 66, 32, 120], [10.5, 112, 42, 140], [14, 156, 52, 136], [20, 196, 64, 118], [32, 214, 76, 92], [70, 220, 88, 66], [120, 228, 104, 50], [165, 243, 140, 42], [215, 252, 186, 66], [255, 254, 222, 122], [300, 255, 247, 214]];          // colours of the 1.4 GHz view, by kelvin
 export const MOIST = [[0.05, 120, 60, 20], [0.2, 219, 154, 58], [0.29, 240, 224, 164], [0.38, 80, 170, 220], [0.55, 20, 60, 160]], WATER = [[0, 247, 250, 205], [5, 173, 221, 120], [10, 49, 150, 80], [15, 0, 78, 50]];          // colours of the made-up map: soil moisture by m3/m3 (the scale of the lab's site page, with a light middle), water in the plants by kg/m2
 const B = globalThis.hydroBeam, V = (x, y, z) => new T.Vector3(x, y, z), TOP = Math.log(300 / 2.7);
@@ -212,11 +217,19 @@ vec3 wetness() { vec4 s = cover(vW); vec2 q = vec2(.62 + .55*noise(vW.xz/62.) + 
   /** what the made-up map holds in the footprint of the antenna: { moist: m3/m3, vwc: kg/m2 of the trees, tree, hard: shares 0..1, ground: share of the beam on the ground }; null: no ground */
   const FAN = [[0, 0, 1]]; for (const [r, n, k] of [[0.45, 6, 0.87], [0.8, 10, 0.64], [1.05, 14, 0.47]]) for (let i = 0; i < n; i++) FAN.push([r, i / n * 360, k]);
   function look(bearing, angle) { const x = B.axes(mod(bearing), angle), o = { moist: 0, vwc: 0, tree: 0, hard: 0, ground: 0 }; let all = 0, soilK = 0, treeK = 0; for (const [r, turn, k] of FAN) { all += k; const d = B.ray(x, B.WIDTH / 2 * r, turn), t = hit(x.o, d, 2600); if (t == null) continue; const c = cover(x.o[0] + d[0] * t, x.o[2] + d[2] * t), tr = soft(1.5, 4, c.vwc), h = soft(0.35, 0.8, c.hard) * (1 - tr), e = k * (1 - tr) * (1 - h); o.ground += k; o.tree += k * tr; o.hard += k * h; o.moist += e * clamp(state.wet * c.rel, 0.02, 0.55); soilK += e; o.vwc += k * tr * c.vwc; treeK += k * tr; } if (!o.ground) return null; o.tree /= o.ground; o.hard /= o.ground; o.ground /= all; o.moist = soilK > 0.02 ? o.moist / soilK : null; o.vwc = treeK > 0.02 ? o.vwc / treeK : 0; return o; }
-  /** direction under a point of the picture (0..1 from the left and the top): { bearing, angle, ground: metres from the mast or null, tree, vwc: water of this one tree } */
+  /** the direction in which the antenna sees a place on the ground, and the middle of a crown: { bearing, angle, ground: metres from the mast, x, z }; for a crown also { tree, vwc: water of this one tree } */
+  function onto(x, z) { const g = H(x, z), r = Math.hypot(x, z), bearing = mod(Math.atan2(x, -z) / RAD); if (r >= 160) return { bearing, angle: 90 + Math.atan2(g - EYE, r) / RAD, ground: r, x, z }; let a = -30, b = 100; for (let i = 0; i < 40; i++) { const m = (a + b) / 2, q = B.axes(0, m), k = (q.o[1] - g) / Math.max(1e-6, -q.d[1]); if (m < 89.9 && -q.o[2] + Math.sin(m * RAD) * k < r) a = m; else b = m; } return { bearing, angle: (a + b) / 2, ground: r, x, z }; }
+  const crowned = (x, y, z) => { const r = Math.hypot(x, z); return { bearing: mod(Math.atan2(x, -z) / RAD), angle: 90 + Math.atan2(y - EYE, r) / RAD, ground: r, x, z, tree: true, vwc: Math.max(cover(x, z).vwc, 6 + 4 * noise(x / 9, z / 9)) }; };
+  /** the made-up value that the antenna finds there: { tree, v: kg/m2 of water in the trees or m3/m3 in the soil; null on roofs and roads }; null: no ground */
+  function value(u) { const c = look(u.bearing, Math.max(4, u.angle)); if (!c) return null; const tree = !!u.tree || c.tree > 0.5; return { tree, v: tree ? (c.tree > 0.2 ? c.vwc : u.vwc) : c.moist }; }
+  /** the numbers of the scan: [{ b: bearing, tree, v, p: the point where the line of the number ends }] */
+  const spots = () => SCAN.spots.map(([b, r, tree]) => {
+    let x = r * Math.sin(b * RAD), z = -r * Math.cos(b * RAD), y = H(x, z) + 0.2, u; if (!tree) u = onto(x, z); else { let n = 0, best = 1e9; for (let i = 0; i < wood.length; i += 4) { const q = Math.hypot(wood[i] - x, wood[i + 2] - z); if (q < best) { best = q; n = i; } } [x, y, z] = [wood[n], wood[n + 1], wood[n + 2]]; u = crowned(x, y, z); y += 0.47 * wood[n + 3]; }
+    return { b, tree: !!tree, v: value(u).v, p: V(x, y, z) }; });
+  /** what stands under a point of the picture (0..1 from the left and the top): as onto() or crowned(); the sky: { bearing, angle, ground: null } */
   function under(x, y) {
     const d = V(x * 2 - 1, 1 - y * 2, 0.5).unproject(cam).sub(cam.position).normalize(), t = hit(cam.position.toArray(), d.toArray(), 3500), up = Math.asin(d.y) / RAD, tr = crown(cam.position.toArray(), d.toArray(), t ?? 3500);
-    if (tr) return { bearing: mod(Math.atan2(tr.x, -tr.z) / RAD), angle: 90 + Math.atan2(tr.y - EYE, Math.hypot(tr.x, tr.z)) / RAD, ground: Math.hypot(tr.x, tr.z), x: tr.x, z: tr.z, tree: true, vwc: Math.max(cover(tr.x, tr.z).vwc, 6 + 4 * noise(tr.x / 9, tr.z / 9)) };
-    if (t != null) { const p = [cam.position.x + d.x * t, 0, cam.position.z + d.z * t], g = H(p[0], p[2]), r = Math.hypot(p[0], p[2]); if (r < 160) { let a = -30, b = 100; for (let i = 0; i < 40; i++) { const m = (a + b) / 2, x = B.axes(0, m), k = (x.o[1] - g) / Math.max(1e-6, -x.d[1]); if (m < 89.9 && -x.o[2] + Math.sin(m * RAD) * k < r) a = m; else b = m; } return { bearing: mod(Math.atan2(p[0], -p[2]) / RAD), angle: (a + b) / 2, ground: r, x: p[0], z: p[2] }; } return { bearing: mod(Math.atan2(p[0], -p[2]) / RAD), angle: 90 + Math.atan2(g - 7.8, r) / RAD, ground: r, x: p[0], z: p[2] }; }
+    if (tr) return crowned(tr.x, tr.y, tr.z); if (t != null) return onto(cam.position.x + d.x * t, cam.position.z + d.z * t);
     return { bearing: mod(Math.atan2(d.x, -d.z) / RAD), angle: 90 + up, ground: null };
   }
   /** a thin ring where the antenna would look: bearing, angle, allowed; no arguments: off */
@@ -228,7 +241,7 @@ vec3 wetness() { vec4 s = cover(vW); vec2 q = vec2(.62 + .55*noise(vW.xz/62.) + 
   /** names of the constellations and where their middles stand now */
   const figures = () => veil.names.map(([n, p]) => [n, V(...p).applyMatrix3(EQ.value)]);
   light(); point();
-  return { figures, T, scene, cam, R, U, H, ridge, state, eye, want, light, point, render, fit, under, look, cover, ghost, onScreen, toward, hidden, east, aimCamera, map: sky.map, land, plan, axis,
+  return { figures, T, scene, cam, R, U, H, ridge, state, eye, want, light, point, render, fit, under, look, value, spots, cover, ghost, onScreen, toward, hidden, east, aimCamera, map: sky.map, land, plan, axis,
     /** a bearing the tower can turn to, nearest to the one asked for, or null */
     can(b) { const q = mod(b - TURN[0]); return q <= TURN[1] - TURN[0] ? q + TURN[0] : null; } };
 }
