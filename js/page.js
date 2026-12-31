@@ -120,7 +120,7 @@ function replaying(now) { const p = S.replay; if (!p) return; const L = p.day.lo
 /* ---------- main loop ---------- */
 let last = 0, seen = true, slow = [], odd = 0;
 function frame(ms) {
-  requestAnimationFrame(frame); if (!seen || document.hidden) { last = ms; return; } const idle = !stale && !hold && !S.tw && ms - busy > 1200 && w.eye.close; if (idle && (odd ^= 1)) return; const gap = ms - last; last = ms; const dt = Math.min(0.06, gap / 1000), now = ms / 1000;
+  requestAnimationFrame(frame); if (!seen || document.hidden) { last = ms; return; } const idle = !stale && !hold && !S.tw && ms - busy > 1200 && w.eye.close; if (idle && (odd ^= 1)) return; const gap = Math.max(0, ms - last); last = ms; const dt = Math.min(0.06, gap / 1000), now = ms / 1000;          // never below 0: after a long first picture the browser hands over the time of an earlier frame
   if (!idle && gap < 200) { slow.push(gap); if (slow.length > 50) { const m = slow.sort((a, b) => a - b)[25]; slow = []; if (m > 24 && w.state.px > 0.8) w.state.px = Math.max(0.75, Math.min(w.state.px, devicePixelRatio || 1) * 0.8); } }
   replaying(now); move(dt); if (stale) sync(); w.U.uTime.value = calm ? 0 : now; w.U.uDrift.value = w.U.uTime.value + (S.time - golden) / 3600 * 9; hover(); w.render(); words(); if (!S.log.length || now - S.log.at(-1)[0] > 0.05) { S.log.push([now, S.r.h, S.r.v]); drawStrip(now); }
 }
