@@ -1,8 +1,8 @@
 /* The page: a visitor turns a virtual copy of the tower; charts explain what the antenna receives. Everything shown is calculated. */
-import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, place } from "./world.js?v=d11662e6";
-import { antenna, field, soil, air, SUN } from "./model.js?v=d11662e6";
-import { RAD, clamp, mod, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=d11662e6";
-import { chart } from "./chart.js?v=d11662e6";
+import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, place } from "./world.js?v=32412e81";
+import { antenna, field, soil, air, SUN } from "./model.js?v=32412e81";
+import { RAD, clamp, mod, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=32412e81";
+import { chart } from "./chart.js?v=32412e81";
 
 const $ = (q) => document.querySelector(q), B = globalThis.hydroBeam, KST = 9 * 3600, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, soft = (x) => x * x * (3 - 2 * x);
 const start = (t) => Math.floor((t + KST) / 86400) * 86400 - KST, clock = (t) => new Date((t + KST) * 1000).toISOString().slice(11, 16), date = (t) => new Date((t + KST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -118,7 +118,7 @@ const say = tip.querySelector("b"), more = tip.querySelector("small"), away = (m
 function hover(dt = 0) {
   if (!over || hold?.moved) { w.ghost(); tip.hidden = true; smear(null, dt); return; } const u = w.under(over[0], over[1]), j = judge(u), land = u.ground != null, c = land ? w.look(u.bearing, Math.max(4, u.angle)) : null; w.ghost(u.bearing, j.a, j.ok); tip.hidden = false; tip.classList.toggle("no", !j.ok); smear(land ? u : null, dt);
   if (c) {          // the ground or a tree
-    const tree = u.tree || c.tree > 0.5, v = tree ? u.vwc ?? c.vwc : c.moist; keyAt = performance.now(); if (v != null) key(tree ? "water" : "moist", v); if (keyOn && !S.radio) hint.classList.add("off"); say.style.setProperty("--c", v == null ? "#8a8f98" : css(tree ? WATER : MOIST, v)); say.hidden = false;
+    const tree = u.tree || c.tree > 0.5, v = tree ? (c.tree > 0.2 ? c.vwc : u.vwc) : c.moist; keyAt = performance.now(); if (v != null) key(tree ? "water" : "moist", v); if (keyOn && !S.radio) hint.classList.add("off"); say.style.setProperty("--c", v == null ? "#8a8f98" : css(tree ? WATER : MOIST, v)); say.hidden = false;
     say.lastChild.textContent = v == null ? "Roofs and roads hide the soil" : tree ? `Vegetation water content ${v.toFixed(1)} kg/m²` : `Soil moisture ${v.toFixed(2)} m³/m³`;
     const spot = `azimuth ${Math.round(u.bearing) % 360}° ${way(u.bearing)}`; more.textContent = (v == null ? "" : "Simulated. ") + (j.b == null ? "The tower cannot turn there" : !j.ok ? "Too close to the tower for the antenna" : j.a < 89 ? `Azimuth${spot.slice(7)}, incidence ${j.a.toFixed(0)}°, ${away(u.ground)}` : `Azimuth${spot.slice(7)}, ${away(u.ground)}`);
   } else { say.hidden = true;

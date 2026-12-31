@@ -2,10 +2,10 @@
    world(box, { film }) -> Promise of the handle at the end of this file. Bearings are clockwise from true north; angle 0 = straight down, 90 = horizon.
    Three.js axes: x east, y up, z south; 0 = the ground at the mast. */
 import * as T from "../vendor/three.module.js";
-import { STARS, FIGURES } from "./skydata.js?v=d11662e6";
-import { RAD, clamp, mod, local, toGal, bodies, by, flip, vec, dot, SCALE, loadMap } from "./astro.js?v=d11662e6";
-import "./beam.js?v=d11662e6";
-import { tower } from "./tower.js?v=d11662e6";
+import { STARS, FIGURES } from "./skydata.js?v=32412e81";
+import { RAD, clamp, mod, local, toGal, bodies, by, flip, vec, dot, SCALE, loadMap } from "./astro.js?v=32412e81";
+import "./beam.js?v=32412e81";
+import { tower } from "./tower.js?v=32412e81";
 
 export const TURN = [-62, 196], TILT = [28, 122], CAL = { bearing: 81.5, angles: [106, 110, 114, 118, 122] };          // what the tower can reach; where the cold sky is measured
 export const LEVELS = [[2.7, 3, 4, 12], [5, 9, 12, 38], [6.3, 28, 22, 78], [8, 66, 32, 120], [10.5, 112, 42, 140], [14, 156, 52, 136], [20, 196, 64, 118], [32, 214, 76, 92], [70, 220, 88, 66], [120, 228, 104, 50], [165, 243, 140, 42], [215, 252, 186, 66], [255, 254, 222, 122], [300, 255, 247, 214]];          // colours of the 1.4 GHz view, by kelvin
@@ -212,10 +212,10 @@ vec3 wetness() { vec4 s = cover(vW); vec2 q = vec2(.62 + .55*noise(vW.xz/62.) + 
   /** what the made-up map holds in the footprint of the antenna: { moist: m3/m3, vwc: kg/m2 of the trees, tree, hard: shares 0..1, ground: share of the beam on the ground }; null: no ground */
   const FAN = [[0, 0, 1]]; for (const [r, n, k] of [[0.45, 6, 0.87], [0.8, 10, 0.64], [1.05, 14, 0.47]]) for (let i = 0; i < n; i++) FAN.push([r, i / n * 360, k]);
   function look(bearing, angle) { const x = B.axes(mod(bearing), angle), o = { moist: 0, vwc: 0, tree: 0, hard: 0, ground: 0 }; let all = 0, soilK = 0, treeK = 0; for (const [r, turn, k] of FAN) { all += k; const d = B.ray(x, B.WIDTH / 2 * r, turn), t = hit(x.o, d, 2600); if (t == null) continue; const c = cover(x.o[0] + d[0] * t, x.o[2] + d[2] * t), tr = soft(1.5, 4, c.vwc), h = soft(0.35, 0.8, c.hard) * (1 - tr), e = k * (1 - tr) * (1 - h); o.ground += k; o.tree += k * tr; o.hard += k * h; o.moist += e * clamp(state.wet * c.rel, 0.02, 0.55); soilK += e; o.vwc += k * tr * c.vwc; treeK += k * tr; } if (!o.ground) return null; o.tree /= o.ground; o.hard /= o.ground; o.ground /= all; o.moist = soilK > 0.02 ? o.moist / soilK : null; o.vwc = treeK > 0.02 ? o.vwc / treeK : 0; return o; }
-  /** direction under a point of the picture (0..1 from the left and the top): { bearing, angle, ground: metres from the mast or null, tree } */
+  /** direction under a point of the picture (0..1 from the left and the top): { bearing, angle, ground: metres from the mast or null, tree, vwc: water of this one tree } */
   function under(x, y) {
     const d = V(x * 2 - 1, 1 - y * 2, 0.5).unproject(cam).sub(cam.position).normalize(), t = hit(cam.position.toArray(), d.toArray(), 3500), up = Math.asin(d.y) / RAD, tr = crown(cam.position.toArray(), d.toArray(), t ?? 3500);
-    if (tr) return { bearing: mod(Math.atan2(tr.x, -tr.z) / RAD), angle: 90 + Math.atan2(tr.y - EYE, Math.hypot(tr.x, tr.z)) / RAD, ground: Math.hypot(tr.x, tr.z), x: tr.x, z: tr.z, tree: true };
+    if (tr) return { bearing: mod(Math.atan2(tr.x, -tr.z) / RAD), angle: 90 + Math.atan2(tr.y - EYE, Math.hypot(tr.x, tr.z)) / RAD, ground: Math.hypot(tr.x, tr.z), x: tr.x, z: tr.z, tree: true, vwc: Math.max(cover(tr.x, tr.z).vwc, 6 + 4 * noise(tr.x / 9, tr.z / 9)) };
     if (t != null) { const p = [cam.position.x + d.x * t, 0, cam.position.z + d.z * t], g = H(p[0], p[2]), r = Math.hypot(p[0], p[2]); if (r < 160) { let a = -30, b = 100; for (let i = 0; i < 40; i++) { const m = (a + b) / 2, x = B.axes(0, m), k = (x.o[1] - g) / Math.max(1e-6, -x.d[1]); if (m < 89.9 && -x.o[2] + Math.sin(m * RAD) * k < r) a = m; else b = m; } return { bearing: mod(Math.atan2(p[0], -p[2]) / RAD), angle: (a + b) / 2, ground: r, x: p[0], z: p[2] }; } return { bearing: mod(Math.atan2(p[0], -p[2]) / RAD), angle: 90 + Math.atan2(g - 7.8, r) / RAD, ground: r, x: p[0], z: p[2] }; }
     return { bearing: mod(Math.atan2(d.x, -d.z) / RAD), angle: 90 + up, ground: null };
   }
