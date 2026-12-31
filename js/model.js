@@ -1,7 +1,7 @@
 /* What an L-band antenna sees, calculated (nothing here is measured).
    Soil: Mironov et al. (2009) dielectric model, Fresnel reflection with an exponential roughness term. Vegetation: tau-omega model.
    Sky: 1.4 GHz map including the cosmic background, plus the emission of the air. Sun: flux of a quiet day spread over the calculated beam. */
-import { RAD, gain, rays, spread, kelvin, toGal, bodies, dot, clamp } from "./astro.js";
+import { RAD, gain, rays, spread, kelvin, toGal, bodies, dot, clamp } from "./astro.js?v=d11662e6";
 
 const F = 1.4135e9, TAU = 2 * Math.PI, AIR = 2.1;
 /** complex permittivity [real, imaginary] of moist soil; mv in m3/m3, clay in percent */

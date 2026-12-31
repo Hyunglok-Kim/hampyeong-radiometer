@@ -2,10 +2,10 @@
    world(box, { film }) -> Promise of the handle at the end of this file. Bearings are clockwise from true north; angle 0 = straight down, 90 = horizon.
    Three.js axes: x east, y up, z south; 0 = the ground at the mast. */
 import * as T from "../vendor/three.module.js";
-import { STARS, FIGURES } from "./skydata.js";
-import { RAD, clamp, mod, local, toGal, bodies, by, flip, vec, dot, SCALE, loadMap } from "./astro.js";
-import "./beam.js";
-import { tower } from "./tower.js";
+import { STARS, FIGURES } from "./skydata.js?v=d11662e6";
+import { RAD, clamp, mod, local, toGal, bodies, by, flip, vec, dot, SCALE, loadMap } from "./astro.js?v=d11662e6";
+import "./beam.js?v=d11662e6";
+import { tower } from "./tower.js?v=d11662e6";
 
 export const TURN = [-62, 196], TILT = [28, 122], CAL = { bearing: 81.5, angles: [106, 110, 114, 118, 122] };          // what the tower can reach; where the cold sky is measured
 export const LEVELS = [[2.7, 3, 4, 12], [5, 9, 12, 38], [6.3, 28, 22, 78], [8, 66, 32, 120], [10.5, 112, 42, 140], [14, 156, 52, 136], [20, 196, 64, 118], [32, 214, 76, 92], [70, 220, 88, 66], [120, 228, 104, 50], [165, 243, 140, 42], [215, 252, 186, 66], [255, 254, 222, 122], [300, 255, 247, 214]];          // colours of the 1.4 GHz view, by kelvin
