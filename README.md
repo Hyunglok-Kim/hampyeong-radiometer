@@ -7,7 +7,7 @@ Visitors turn a virtual copy of the tower and see what its antenna would receive
 | Path | What it is |
 |---|---|
 | `index.html`, `css/`, `js/` | The page. `js/model.js` calculates the signal, `js/astro.js` the places of the Sun, the Moon, the planets, the stars and the Milky Way, and `js/world.js` draws the scene |
-| `data/land/` | Terrain, colours and trees round the tower, from the drone and lidar surveys of the site. The far fields are simplified |
+| `data/land/` | Terrain, colours and trees round the tower, from the drone and lidar surveys of the site. The far fields are simplified. `soil.webp` is a made-up map: the outlines of the fields are real, but the soil moisture and the water in the trees are invented for the demonstration and are not measurements |
 | `data/daily.json` | When and where the real antenna looked during its latest day, in whole degrees. Renewed once a day |
 | `steps/`, `media/` | Still pictures of the page, and the loops shown on hydroai.net. Both come from the simulation |
 | `vendor/` | three.js r160 (MIT licence, see `vendor/three.LICENSE.txt`) |
@@ -18,5 +18,6 @@ To look at it on your own computer: `python3 -m http.server` in this folder, the
 
 - Soil: dielectric model of Mironov et al. (2009), Fresnel reflection, tau-omega model for the vegetation
 - Sky at 1.4 GHz: Stockert and Villa Elisa continuum surveys (Reich, Testori and co-workers)
+- Water in the trees: made up with the equation of the SMAP mission for vegetation water content (NDVI, mixed forest)
 - Stars: Bright Star Catalogue, 5th edition
 - Planets: approximate elements published by JPL

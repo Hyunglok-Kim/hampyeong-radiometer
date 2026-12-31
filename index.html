@@ -22,11 +22,12 @@
       <div class="seg" id="views" role="group" aria-label="Camera"><button data-v="tower" aria-pressed="true">Tower</button><button data-v="horn">Through the antenna</button><button data-v="field">200 m cell</button><button data-v="cell">1 km cell</button></div>
       <div class="seg" id="light" role="group" aria-label="What the picture shows"><button data-l="0" aria-pressed="true">Visible light</button><button data-l="1">1.4 GHz</button></div>
     </div>
-    <div id="stage" tabindex="0" role="application" aria-label="3D view of the tower. Click the ground or the sky to point the antenna, drag to look around, or use the arrow keys to turn the antenna.">
+    <div id="stage" tabindex="0" role="application" aria-label="3D view of the tower. Move over the ground for a simulated soil moisture, over trees for their water content. Click the ground or the sky to point the antenna, drag to look around, or use the arrow keys to turn the antenna.">
       <div id="labels" aria-hidden="true"></div>
-      <div id="tip" hidden></div>
-      <p id="hint">Sky calibration at night, sped up. Click anywhere to point the antenna, drag to look around.</p>
+      <div id="tip" hidden><b><i></i><span></span></b><small></small></div>
+      <p id="hint">Sky calibration at night, sped up. Move over the ground to see its soil moisture, click to point the antenna, drag to look around.</p>
       <div id="scale" hidden><span>Brightness temperature, K</span><div class="ramp"></div><div class="ticks"></div></div>
+      <div id="keys" aria-hidden="true"><span></span><div class="ramp"><u hidden></u></div><div class="ticks"></div></div>
       <button id="full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 7V3h4M13 3h4v4M17 13v4h-4M7 17H3v-4"/></svg></button>
       <p id="wait">Loading the valley…</p>
     </div>
@@ -34,6 +35,7 @@
       <div class="col">
         <h2>Point the antenna at</h2>
         <div class="picks" id="aims"><button data-a="soil">Soil</button><button data-a="cold" aria-pressed="true">Cold sky</button><button data-a="sun">The Sun</button><button data-a="milky">Milky Way</button></div>
+        <button id="round" hidden>Scan the soil all round</button>
         <label class="line"><span>Azimuth</span><output id="azOut"></output><input id="az" type="range" min="-62" max="196" step="0.5"></label>
         <label class="line"><span id="elName">Incidence angle</span><output id="elOut"></output><input id="el" type="range" min="28" max="122" step="0.2"></label>
       </div>
@@ -50,7 +52,7 @@
         <p id="target"></p>
       </div>
     </div>
-    <p class="note"><b>This is a simulation.</b> You are turning a virtual copy, more than 200 times faster than the real tower, and every value is calculated from physical models. The real antenna is run by the lab. The land is shown as a drone saw it on 9 October 2026, with the far fields and the trees simplified. Stars and constellations stand in their true places, but are drawn far brighter than the eye sees them.</p>
+    <p class="note"><b>This is a simulation.</b> You are turning a virtual copy, more than 200 times faster than the real tower, and every value is calculated from physical models. The soil moisture of the fields and the water in the trees are made up for this page. They are not measurements. The real antenna is run by the lab. The land is shown as a drone saw it on 9 October 2026, with the far fields and the trees simplified. Stars and constellations stand in their true places, but are drawn far brighter than the eye sees them.</p>
   </section>
 
   <section class="part" id="soil">
