@@ -1,8 +1,8 @@
 /* The page: a visitor turns a virtual copy of the tower; charts explain what the antenna receives. Everything shown is calculated. */
-import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=5cbd87ed";
-import { antenna, field, soil, air, SUN } from "./model.js?v=5cbd87ed";
-import { RAD, clamp, mod, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=5cbd87ed";
-import { chart } from "./chart.js?v=5cbd87ed";
+import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=c807bea8";
+import { antenna, field, soil, air, SUN } from "./model.js?v=c807bea8";
+import { RAD, clamp, mod, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=c807bea8";
+import { chart } from "./chart.js?v=c807bea8";
 
 const $ = (q) => document.querySelector(q), B = globalThis.hydroBeam, KST = 9 * 3600, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, soft = (x) => x * x * (3 - 2 * x);
 const start = (t) => Math.floor((t + KST) / 86400) * 86400 - KST, clock = (t) => new Date((t + KST) * 1000).toISOString().slice(11, 16), date = (t) => new Date((t + KST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -63,10 +63,10 @@ function begin(now) {
   if (now) { if (!calm) aim(e[0], SCAN.fields); S.b = S.gb; S.a = S.ga; }
 }
 function sweep(dt) {
-  const q = S.sweep, [l, r] = S.edge, { out: [a, b], home: [c, d], fade, end } = RUN, up = SCAN.woods - SCAN.fields, part = (t, x, y) => clamp((t - x) / (y - x), 0, 1);
+  const q = S.sweep, [l, r] = S.edge, { out: [a, b], home: [c, d], fade, end } = RUN, up = SCAN.back - SCAN.fields, part = (t, x, y) => clamp((t - x) / (y - x), 0, 1);
   if (!q.on) { aim(l, SCAN.fields); q.on = S.b === S.gb && S.a === S.ga && !S.washing && !S.tw; return; }
   const t = q.t += dt, k = 1 - soft(part(t, fade, fade + 0.7)); aim(t < c ? l + (r - l) * turn(part(t, a, b)) : r + (l - r) * turn(part(t, c, d)), SCAN.fields + up * (soft(part(t, b, c)) - soft(part(t, fade, end)))); S.b = S.gb; S.a = S.ga; S.vb = S.va = 0;
-  S.rings = t > end ? [] : [[SCAN.fields, l, t < b ? S.b : r, k], ...(t > b ? [[t < fade ? S.a : SCAN.woods, t < d ? S.b : l, r, k]] : [])]; if (t > end) q.t = 0;
+  S.rings = t > end ? [] : [[SCAN.fields, l, t < b ? S.b : r, k], ...(t > b ? [[SCAN.woods, t < d ? Math.min(r, S.b + SCAN.lag) : l, r, k]] : [])]; if (t > end) q.t = 0;
 }
 const wash = () => { S.washing = S.rings.length > 0; }, toward = (b, a) => { const s = Math.sin(a * RAD); return [s * Math.sin(b * RAD), -Math.cos(a * RAD), -s * Math.cos(b * RAD)]; }, apart = (p, q) => Math.acos(clamp(p[0] * q[0] + p[1] * q[1] + p[2] * q[2], -1, 1)) / RAD;
 const trail = []; let tipOfBrush = null;
@@ -120,7 +120,7 @@ function words() {
   const G = toGal(st.time); for (const [n, l, h] of RADIO) { const g = gal(l, h), v = [0, 1, 2].map((i) => G[0][i] * g[0] + G[1][i] * g[1] + G[2][i] * g[2]); put(n, n, "", near && S.radio && seen(v) && at(v), 12, -9); }
   const W = stage.clientWidth, Y = stage.clientHeight, told = [];          // the numbers of the scan, as soon as the antenna has passed
   if (S.rings.length && !S.radio && S.view === "tower" && (!spots || (Math.abs(st.wet - wetOf) > 0.004 && w.eye.close))) { spots = w.spots(); wetOf = st.wet; }
-  spots?.forEach((s, i) => { const k = s.tree ? 1 : 0, r = S.rings[k], q = painted(k) && !S.radio && S.view === "tower" && s.b > r[1] + 3 && s.b < r[2] - 3 && w.onScreen(s.p), on = q && q[0] * W > 26 && q[0] * W < W - 26 && q[1] * Y > 44 && !told.some((o) => Math.abs(o[0] - q[0]) * W < 50 && Math.abs(o[1] - q[1]) * Y < 32); if (on) told.push(q); put("v" + i, s.v.toFixed(s.tree ? 1 : 2), s.tree ? "val tree" : "val", on && q, 0, s.tree ? -36 : -46, true); });
+  spots?.forEach((s, i) => { const k = s.tree ? 1 : 0, r = S.rings[k], q = painted(k) && !S.radio && S.view === "tower" && s.b > r[1] + 3 - k * SCAN.lag && s.b < r[2] - 3 && w.onScreen(s.p), on = q && q[0] * W > 26 && q[0] * W < W - 26 && q[1] * Y > 44 && !told.some((o) => Math.abs(o[0] - q[0]) * W < 50 && Math.abs(o[1] - q[1]) * Y < 32); if (on) told.push(q); put("v" + i, s.v.toFixed(s.tree ? 1 : 2), s.tree ? "val tree" : "val", on && q, 0, s.tree ? -36 : -46, true); });
   const top = w.onScreen(new w.T.Vector3(0, 8, 0)); for (let i = 0; i < 8; i++) { const a = i * 45, v = vec(a, w.ridge(a) + 1.4), q = near && !w.hidden(w.east(v)) && at(v); put("w" + i, WAYS[i * 2], "way", q && q[0] > 0.02 && q[0] < 0.98 && !(S.view === "tower" && top && Math.abs(q[0] - top[0]) * W < 64) && !told.some((o) => Math.abs(o[0] - q[0]) * W < 44 && Math.abs(o[1] - q[1]) * Y < 44) && q, 0, -20, true); }
   { const on = near && st.show > 0.5 && st.night > 0.5, last = Object.values(BARS).filter((q) => q.on).at(-1)?.box, shade = last ? [last.offsetLeft + last.offsetWidth + 60, last.offsetTop + last.offsetHeight + 24] : [0, 0], x = B.axes(mod(S.b), S.a).d; for (const [n, v] of w.figures()) { const c = on && v.y > 0.16 && w.onScreen(w.toward(v)), p = c && !(c[1] * Y < shade[1] && c[0] * W < shade[0]) && c, lit = p && v.x * x[0] + v.y * x[1] + v.z * x[2] > Math.cos(13 * RAD); put("f" + n, n, "star", p, 0, -8, true); if (p) tags["f" + n].classList.toggle("lit", lit); } }
   let foot = null; if (S.spot && !S.spot.sky && !S.sweep && S.view !== "horn" && S.view !== "cell") { let lo = -1, x0 = 9, x1 = -9; const x = B.axes(mod(S.b), S.a); for (let i = 0; i < 24; i++) { const p = B.land(x.o, B.ray(x, B.WIDTH / 2, i * 15)), q = p && w.onScreen(new w.T.Vector3(...p)); if (q) { lo = Math.max(lo, q[1]); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); } } if (lo > 0) foot = [(x0 + x1) / 2, lo]; }
