@@ -1,8 +1,8 @@
 /* The page: a visitor turns a virtual copy of the tower; charts explain what the antenna receives. Everything shown is calculated. */
-import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=f4cd3fc7";
-import { antenna, field, soil, air, SUN } from "./model.js?v=f4cd3fc7";
-import { RAD, clamp, mod, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=f4cd3fc7";
-import { chart } from "./chart.js?v=f4cd3fc7";
+import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=7863dbdd";
+import { antenna, field, soil, air, SUN } from "./model.js?v=7863dbdd";
+import { RAD, LON, clamp, mod, day, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=7863dbdd";
+import { chart } from "./chart.js?v=7863dbdd";
 
 const $ = (q) => document.querySelector(q), B = globalThis.hydroBeam, KST = 9 * 3600, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, soft = (x) => x * x * (3 - 2 * x);
 const start = (t) => Math.floor((t + KST) / 86400) * 86400 - KST, clock = (t) => new Date((t + KST) * 1000).toISOString().slice(11, 16), date = (t) => new Date((t + KST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -17,34 +17,55 @@ const sunny = (() => { let best = null; for (let t = today + 6 * 3600; t < today
 const night = steps(72, (i) => today + i * 1200).filter((t) => sunAt(t)[1] < -12);
 const dusk = (() => { let t = today + 14 * 3600; while (sunAt(t)[1] > -13) t += 300; return t; })(), dawn = (() => { let t = dusk + 3600; while (sunAt(t)[1] < -13) t += 300; return t; })();          // the dark hours of this evening
 
+/** sidereal time at the tower, in hours */
+const stars = (t) => mod(280.46061837 + 360.98564736629 * day(t) + LON) / 15, HOUR = 3590.17;
+/* the night of the cold sky: early summer, when the bright side of the Milky Way rises over the calibration places in the east (PI, 31 Dec 2026: the galaxy as splendid as on the dashboard; in winter it is up by day). The night without a Moon that is nearest to 1 June of this year */
+const NIGHT = (() => {
+  const june = start(Date.UTC(new Date((today + KST) * 1000).getUTCFullYear(), 5, 1) / 1000), at = (d) => { const eve = june + d * 86400 + 20 * 3600, from = eve + mod(14.6 - stars(eve), 24) * HOUR; return { from, to: from + 2.4 * HOUR }; };
+  for (let i = 0; i < 49; i++) { const n = at(i % 2 ? -(i + 1) / 2 : i / 2); if (sunAt(n.from)[1] < -14 && sunAt(n.to)[1] < -14 && steps(5, (k) => where(bodies(n.from + (n.to - n.from) * k / 4).moon)[1]).every((h) => h < -2)) return n; }
+  return at(0);
+})();
+
 /* ---------- simulation; it opens with the scan of the fields and the woods, in the evening ---------- */
-const S = { b: -58, a: SCAN.fields, gb: -58, ga: SCAN.fields, vb: 0, va: 0, time: dusk, tw: null, play: false, live: false, wet: 0.3, radio: 0, view: "tower", sky: false, cal: 0, show: 1, loop: !calm, scan: null, replay: null, tour: false, sweep: null, rings: [], washing: false, r: null, log: [] };
+const S = { b: -58, a: SCAN.fields, gb: -58, ga: SCAN.fields, vb: 0, va: 0, time: dusk, tw: null, play: false, live: false, wet: 0.3, radio: 0, view: "tower", sky: false, cal: 0, show: 1, glow: 0, base: today, turn: 0, loop: !calm, scan: null, replay: null, tour: false, sweep: null, rings: [], washing: false, r: null, log: [] };
 let w, map, stale = true, busy = 0;
 const stage = $("#stage"), tip = $("#tip"), hint = $("#hint"), narrow = () => stage.clientWidth < stage.clientHeight * 1.1;
 const CAM = {
-  tower: () => S.tour ? (narrow() ? { yaw: 190, pitch: 8, dist: 36, at: [2, 14, 0], fov: 74 } : { yaw: 190, pitch: 10, dist: 27, at: [2, 12, 0], fov: 57 }) : S.sky ? { yaw: S.gb + 187, pitch: -14, dist: 26, at: [0, 12, 0], fov: 60 } : narrow() ? { yaw: 205, pitch: 11, dist: 47, at: [6.5, 3, 3], fov: 42 } : { yaw: 205, pitch: 9, dist: 34, at: [4, 4, 1], fov: 42 },
+  tower: () => S.tour ? (narrow() ? { yaw: 190, pitch: 8, dist: 36, at: [2, 14, 0], fov: 74 } : { yaw: 190, pitch: 10, dist: 27, at: [2, 12, 0], fov: 57 }) : S.sky ? { yaw: S.gb + 187, dist: 26, at: [0, 12, 0], ...(S.glow ? { pitch: -21, fov: 68 } : { pitch: -14, fov: 60 }) } : narrow() ? { yaw: 205, pitch: 11, dist: 47, at: [6.5, 3, 3], fov: 42 } : { yaw: 205, pitch: 9, dist: 34, at: [4, 4, 1], fov: 42 },
   horn: () => { const x = B.axes(mod(S.b), S.a); return { yaw: S.b + 180, pitch: 90 - S.a, dist: 30, at: x.o.map((v, i) => v + x.d[i] * 30.7), fov: 80 }; },
   field: () => ({ yaw: 192, pitch: 40, dist: 330, at: [57, 0, 62], fov: 45 }),
   cell: () => ({ yaw: 176, pitch: 44, dist: 1450, at: [54, 0, -330], fov: 46 }),
 };
 function look(view, sky = S.sky) { S.view = view; S.sky = sky; const c = CAM[view](), n = w.want; n.yaw = w.eye.yaw + mod(c.yaw - w.eye.yaw + 180) - 180; n.pitch = c.pitch; n.dist = c.dist; n.fov = c.fov; n.at.set(...c.at); press($("#views"), "v", view); w.state.gridGoal = view === "cell" ? 1 : 0; w.state.grid2Goal = view === "field" ? 1 : 0; }
 function aim(b, a) { S.gb = clamp(b, ...TURN); S.ga = clamp(a, ...TILT); stale = true; }
-function goTime(t, secs = 1.6) { S.play = S.live = false; S.tw = calm ? null : { from: S.time, to: t, at: performance.now(), ms: secs * 1000 }; if (calm) S.time = t; stale = true; buttons(); }
+/** lets the clock run to a time. In another season other stars stand in the sky: the clock then runs on the old date while the stars turn on by the difference (spin, hours), and the date changes (flip) while they turn fast and it is dark on both dates */
+function goTime(t, secs = 1.6) {
+  S.play = S.live = false; stale = true; S.base = Math.abs(t - today) < 3 * 86400 ? today : start(t);
+  if (calm) { S.time = t; S.tw = null; S.turn = 0; } else {
+    const days = Math.round((t - S.time) / 86400), from = S.time, to = t - days * 86400; let flip = 0, spin = days || S.turn ? mod(days * 0.0657098244 - S.turn, 24) : 0; if ((to - from) / 3600 + spin > 18) spin -= 24;
+    if (days) { const dark = (x) => sunAt(x)[1] < -13, s = steps(41, (i) => i / 40).filter((k) => { const x = from + (to - from) * k; return dark(x) && dark(x + days * 86400); }); if (s.length) flip = s.reduce((a, b) => (Math.abs(b - 0.4) < Math.abs(a - 0.4) ? b : a)); }
+    S.tw = { from, to, days, spin, flip, turn: S.turn, at: performance.now(), ms: (Math.abs(days) > 3 ? 2.6 : secs) * 1000 };
+  }
+  buttons();
+}
+/** ends the way to another season at once */
+const settle = () => { if (S.tw?.days) S.time = S.tw.to + S.tw.days * 86400; S.tw = null; S.turn = 0; };
 const radio = (on) => { S.radio = on ? 1 : 0; press($("#light"), "l", String(S.radio)); $("#scale").hidden = !on; if (on) hint.classList.add("off"); };
 function buttons() { $("#play").setAttribute("aria-pressed", S.play); $("#now").setAttribute("aria-pressed", S.live); }
 const milky = () => { let best = [-1]; for (const t of night) { const G = toGal(t); for (let b = TURN[0]; b <= TURN[1]; b += 6) for (const e of [28, 32]) { let s = 0; for (const [x, y] of [[0, 0], [6, 0], [-6, 0], [0, 6], [0, -6]]) s += kelvin(map, G, vec(b + x / Math.cos(e * RAD), e + y)); if (s > best[0]) best = [s, t, b, e]; } } return best; };
-const coldest = () => night.reduce((m, t) => { const v = antenna(CAL.bearing, CAL.angles[2], env(t)).h; return v < m[0] ? [v, t] : m; }, [1e9, night[0]])[1];
 const env = (time, moisture = S.wet) => ({ map, time, moisture, ridge: w.ridge, tau: 0.1 });
 const AIMS = {
   soil() { aim(131.8, 58); goTime(golden); radio(0); S.cal = 0; look("tower", false); },
-  cold() { aim(CAL.bearing, CAL.angles[calm ? 2 : 0]); goTime(calm ? coldest() : dusk); radio(0); S.cal = S.show = 1; S.loop = !calm; S.scan = calm ? null : { i: 0, up: 1, at: 0 }; look("tower", true); },
+  cold() { aim(CAL.bearing, CAL.angles[calm ? 2 : 0]); goTime(NIGHT.from + (calm ? 1.6 * HOUR : 0)); radio(0); S.cal = S.show = S.glow = 1; S.loop = !calm; S.scan = calm ? null : { i: 0, up: 1, at: 0 }; look("tower", true); note("Simulated calibration on an early summer night" + (narrow() ? "" : ". The glow is the Milky Way at 1.4 GHz, which the eye cannot see."), narrow() ? 6 : 9); },
   scan() { goTime(dusk); radio(0); begin(); look("tower", false); $("#round").setAttribute("aria-pressed", "true"); },
   sun() { aim(sunny.b, 90 + sunny.e); goTime(sunny.t); radio(0); S.cal = 0; look("tower", true); },
   milky() { const [, t, b, e] = milky(); aim(b, 90 + e); goTime(t); radio(1); S.cal = 0; look("tower", true); },
 };
 /** ends whatever the antenna does by itself; the map that it has painted stays, or it fades (clear) */
 const rest = (clear) => { S.replay = S.scan = null; if (clear || S.sweep?.t > RUN.fade) wash(); if (S.tour) { S.tour = S.loop = false; S.sweep = null; } };
-const pick = (k) => { rest(true); S.loop = false; S.show = 0; press($("#aims"), "a", k || ""); if (k) AIMS[k](); hint.classList.add("off"); };
+const pick = (k) => { rest(true); S.loop = false; S.show = S.glow = 0; press($("#aims"), "a", k || ""); hint.classList.add("off"); if (k) AIMS[k](); };
+/** a line of text at the lower edge of the picture, for some seconds */
+let quiet = 0; const note = (text, secs = 9) => { hint.textContent = text; hint.classList.remove("off"); clearTimeout(quiet); quiet = setTimeout(() => hint.classList.add("off"), secs * 1000); };
 
 /* ---------- the made-up map: the antenna paints it while it scans, the pointer where it stands ---------- */
 const BARS = { moist: { name: "Simulated soil moisture, m³/m³", list: MOIST, ticks: [0.1, 0.2, 0.3, 0.4, 0.5], ring: 0 }, water: { name: "Simulated water in trees (VWC), kg/m²", list: WATER, ticks: [0, 5, 10, 15], ring: 1 } };
@@ -80,19 +101,19 @@ function smear(u, dt) {
 function land(v) { if (S.loop || S.show) { const own = !S.tour && S.ga < 84 && [S.gb, S.ga]; pick("soil"); if (own) { aim(...own); press($("#aims"), "a", ""); } } look(v, false); }          // out of the night scene into daylight
 
 function move(dt) {
-  if (S.tw) { const k = clamp((performance.now() - S.tw.at) / S.tw.ms, 0, 1); S.time = S.tw.from + (S.tw.to - S.tw.from) * soft(k); if (k === 1) S.tw = null; stale = true; }
-  else if (S.loop) { S.time += dt * (S.tour ? 240 : 1100); stale = true; if (S.time > dawn) { goTime(dusk, 2.6); S.loop = true; } }
-  else if (S.play) { S.time += dt * 1800; if (S.time > today + 86400) S.time -= 86400; stale = true; } else if (S.live) { const t = Date.now() / 1000; if (Math.abs(t - S.time) > 5) { S.time = t; stale = true; } }
+  if (S.tw) { const q = S.tw, k = clamp((performance.now() - q.at) / q.ms, 0, 1), s = soft(k), on = s >= q.flip; S.time = q.from + (q.to - q.from) * s + (on ? q.days * 86400 : 0); S.turn = k === 1 ? 0 : on ? q.spin * (s - 1) : q.turn + q.spin * s; if (k === 1) S.tw = null; stale = true; }
+  else if (S.loop) { S.time += dt * (S.tour ? 240 : 500); stale = true; const [first, last_] = S.base === today ? [dusk, dawn] : [NIGHT.from, NIGHT.to]; if (S.time > last_) { goTime(first, 2.6); S.loop = true; } }
+  else if (S.play) { S.time += dt * 1800; if (S.time > S.base + 86400) S.time -= 86400; stale = true; } else if (S.live) { const t = Date.now() / 1000; if (Math.abs(t - S.time) > 5) { S.time = t; stale = true; } }
   if (S.scan && !S.tw && S.a === S.ga && (S.scan.at += dt) > 2.4) { const c = S.scan; c.at = 0; if (!CAL.angles[c.i + c.up]) c.up = -c.up; c.i += c.up; S.ga = CAL.angles[c.i]; }
   if (S.sweep) sweep(dt);
-  const before = S.sky0 ?? S.time; S.sky0 = S.time;
+  const h = stars(S.time) + S.turn, gone = mod(h - (S.h0 ?? h) + 12, 24) - 12; S.h0 = h;          // hours by which the stars have turned
   const fast = S.replay ? 5 : S.sweep ? 1.8 : 1; for (const [x, v, g, top] of [["b", "vb", "gb", 48 * fast], ["a", "va", "ga", 30 * fast]]) { const d = S[g] - S[x]; if (!d && !S[v]) continue; if (calm || (Math.abs(d) < 0.01 && Math.abs(S[v]) < 0.1)) { S[x] = S[g]; S[v] = 0; } else { S[v] += (clamp(d * 3.2, -top, top) - S[v]) * Math.min(1, dt * 7); S[x] += S[v] * dt; } stale = true; }
   if (S.view === "horn") { const c = CAM.horn(), n = w.want; n.yaw = w.eye.yaw + mod(c.yaw - w.eye.yaw + 180) - 180; n.pitch = c.pitch; n.at.set(...c.at); }
   const k = calm ? 1 : 1 - Math.exp(-dt * (S.view === "horn" && w.eye.close ? 30 : 3.4)), e = w.eye, n = w.want; for (const q of ["yaw", "pitch", "fov"]) e[q] += (n[q] - e[q]) * k; e.dist *= (n.dist / e.dist) ** k; e.at.lerp(n.at, k); e.close = Math.abs(n.yaw - e.yaw) + Math.abs(n.pitch - e.pitch) < 1.5 && Math.abs(n.dist / e.dist - 1) < 0.02;
-  const st = w.state, f = calm ? 1 : 1 - Math.exp(-dt * 5); st.sky += (S.radio - st.sky) * f; st.land = st.sky; st.cal += (S.cal * (S.radio ? 1 : 0.8) - st.cal) * f; st.grid += ((st.gridGoal || 0) - st.grid) * f; st.grid2 += ((st.grid2Goal || 0) - st.grid2) * f; st.wet += (S.wet - st.wet) * f; st.shaft += ((S.view === "horn" ? 0.12 : 1) - st.shaft) * f; st.show += (S.show - st.show) * f * 0.6; st.trail += (clamp((S.time - before) / Math.max(dt, 1e-3) / 240 * RAD * 0.6, 0, 0.14) - st.trail) * f;
+  const st = w.state, f = calm ? 1 : 1 - Math.exp(-dt * 5); st.sky += (S.radio - st.sky) * f; st.land = st.sky; st.cal += (S.cal * (S.radio ? 1 : 0.8) - st.cal) * f; st.grid += ((st.gridGoal || 0) - st.grid) * f; st.grid2 += ((st.grid2Goal || 0) - st.grid2) * f; st.wet += (S.wet - st.wet) * f; st.shaft += ((S.view === "horn" ? 0.12 : 1) - st.shaft) * f; st.show += (S.show - st.show) * f * 0.6; st.glow += (S.glow * (1 - S.radio) - st.glow) * f * (calm ? 1 : 0.5); st.whirl += ((S.turn ? 1 : 0) - st.whirl) * f; st.trail += (clamp(gone * 3600 / Math.max(dt, 1e-3) / 240 * RAD * 0.6, 0, 0.14) - st.trail) * f;
 }
 function sync() {          // everything that depends on direction, time and soil
-  const st = w.state, b = mod(S.b); if (st.time !== S.time) { st.time = S.time; w.light(); } if (st.at[0] !== S.b || st.at[1] !== S.a) { st.at = [S.b, S.a]; w.point(); }
+  const st = w.state, b = mod(S.b); if (st.time !== S.time || st.turn !== S.turn) { st.time = S.time; st.turn = S.turn; w.light(); } if (st.at[0] !== S.b || st.at[1] !== S.a) { st.at = [S.b, S.a]; w.point(); }
   const c = S.a < 101 ? w.look(b, S.a) : null, r = S.r = antenna(b, S.a, { ...env(S.time), moisture: c?.moist ?? S.wet, tau: 0.1 + (c ? 0.11 * c.vwc * c.tree : 0) }); $("#tbH").textContent = r.h.toFixed(1); $("#tbV").textContent = r.v.toFixed(1);
   const az = $("#az"), el = $("#el"), ti = $("#time"); if (document.activeElement !== az || S.gb !== +az.value) az.value = S.b; if (document.activeElement !== el || S.ga !== +el.value) el.value = S.a; ti.value = Math.floor((S.time - start(S.time)) / 60); [az, el, ti].forEach(fill);
   $("#azOut").firstChild.textContent = `${Math.round(b) % 360}°`; $("#azOut").lastChild.textContent = way(b); $("#elName").textContent = S.a < 90 ? "Incidence angle" : "Above the horizon"; $("#elOut").textContent = (S.a < 90 ? S.a : S.a - 90).toFixed(0) + "°"; $("#timeOut").textContent = `${clock(S.time)}, ${date(S.time)}`;
@@ -111,18 +132,20 @@ function drawStrip(now) {
 
 /* ---------- words in the picture ---------- */
 const tags = {}, tag = (id, text, cls = "") => tags[id] || (tags[id] = Object.assign($("#labels").appendChild(document.createElement("span")), { textContent: text, className: cls }));
-function put(id, text, cls, at, dx = 0, dy = 0, mid = false) { const e = tag(id, text, cls); if (e.textContent !== text) e.textContent = text; if (!at) { e.classList.remove("on"); return; } e.classList.add("on"); e.style.transform = `translate(${(at[0] * stage.clientWidth + dx).toFixed(1)}px, ${(at[1] * stage.clientHeight + dy).toFixed(1)}px)${mid ? " translateX(-50%)" : ""}`; }
+function put(id, text, cls, at, dx = 0, dy = 0, mid = false) { const e = tag(id, text, cls); if (e.textContent !== text) { e.textContent = text; e.wide = 0; } if (!at) { e.classList.remove("on"); return; } e.classList.add("on"); if (!mid && dx > 0 && at[0] * stage.clientWidth + dx + (e.wide ||= e.offsetWidth) > stage.clientWidth - 6) dx = -dx - e.wide; e.style.transform = `translate(${(at[0] * stage.clientWidth + dx).toFixed(1)}px, ${(at[1] * stage.clientHeight + dy).toFixed(1)}px)${mid ? " translateX(-50%)" : ""}`; }
 const gal = (l, b) => vec(l, b), RADIO = [["Cas A", 111.73, -2.13], ["Cygnus A", 76.19, 5.76], ["Taurus A", 184.56, -5.78], ["Centre of the Milky Way", 0, 0]];
+const SMALL = new Set(["Delphinus", "Lyra", "Canis Minor", "Corona Borealis"]);          // their names stand under them
 let spots = null, wetOf = -1;
 function words() {
-  const st = w.state, b = st.b, high = where(b.sun)[1], seen = (v) => { const [a, e] = where(v); return e > w.ridge(a) + 0.6; }, at = (v) => w.onScreen(w.toward(w.east(v))), near = S.view !== "cell" && S.view !== "field";
-  put("sun", "Sun", "", near && seen(b.sun) && at(b.sun), 14, -9); put("moon", "Moon", "", near && (high < 4 && !S.radio) && seen(b.moon) && at(b.moon), 14, -9); for (const [k, n] of [["venus", "Venus"], ["jupiter", "Jupiter"], ["mars", "Mars"], ["saturn", "Saturn"]]) put(k, n, "", near && high < -4 && !S.radio && seen(b[k]) && at(b[k]), 10, -9);
-  const G = toGal(st.time); for (const [n, l, h] of RADIO) { const g = gal(l, h), v = [0, 1, 2].map((i) => G[0][i] * g[0] + G[1][i] * g[1] + G[2][i] * g[2]); put(n, n, "", near && S.radio && seen(v) && at(v), 12, -9); }
+  const st = w.state, b = st.b, high = where(b.sun)[1], seen = (v) => { const [a, e] = where(v); return e > w.ridge(a) + 0.6; }, at = (v) => w.onScreen(w.toward(w.east(v))), near = S.view !== "cell" && S.view !== "field", calmSky = !S.turn, lit_ = near && calmSky && !S.radio && st.glow > 0.5 && st.night > 0.5;
+  put("sun", "Sun", "", near && seen(b.sun) && at(b.sun), 14, -9); put("moon", "Moon", "", near && calmSky && (high < 4 && !S.radio) && seen(b.moon) && at(b.moon), 14, -9); for (const [k, n] of [["venus", "Venus"], ["jupiter", "Jupiter"], ["mars", "Mars"], ["saturn", "Saturn"]]) put(k, n, "", near && calmSky && high < -4 && !S.radio && seen(b[k]) && at(b[k]), 10, -9);
+  const G = toGal(st.time + st.turn * HOUR); for (const [n, l, h] of RADIO) { const g = gal(l, h), v = [0, 1, 2].map((i) => G[0][i] * g[0] + G[1][i] * g[1] + G[2][i] * g[2]); put(n, n, "", near && S.radio && seen(v) && at(v), 12, -9); }
+  { const p = lit_ && w.onScreen(w.toward(w.galactic(40, 9))), q = p && w.onScreen(w.toward(w.galactic(34, 9))), W = stage.clientWidth, H = stage.clientHeight, on = q && p[0] * W > 80 && p[0] * W < W - 90 && p[1] * H > 24 && p[1] * H < H * 0.7; put("mw", "Milky Way", "milky", on && p); if (on) tags.mw.style.transform = `translate(${(p[0] * W).toFixed(1)}px, ${(p[1] * H).toFixed(1)}px) translate(-50%, -50%) rotate(${Math.atan2((q[1] - p[1]) * H, (q[0] - p[0]) * W).toFixed(3)}rad)`; }
   const W = stage.clientWidth, Y = stage.clientHeight, told = [];          // the numbers of the scan, as soon as the antenna has passed
   if (S.rings.length && !S.radio && S.view === "tower" && (!spots || (Math.abs(st.wet - wetOf) > 0.004 && w.eye.close))) { spots = w.spots(); wetOf = st.wet; }
   spots?.forEach((s, i) => { const k = s.tree ? 1 : 0, r = S.rings[k], q = painted(k) && !S.radio && S.view === "tower" && s.b > r[1] + 3 - k * SCAN.lag && s.b < r[2] - 3 && w.onScreen(s.p), on = q && q[0] * W > 26 && q[0] * W < W - 26 && q[1] * Y > 44 && !told.some((o) => Math.abs(o[0] - q[0]) * W < 50 && Math.abs(o[1] - q[1]) * Y < 32); if (on) told.push(q); put("v" + i, s.v.toFixed(s.tree ? 1 : 2), s.tree ? "val tree" : "val", on && q, 0, s.tree ? -36 : -46, true); });
   const top = w.onScreen(new w.T.Vector3(0, 8, 0)); for (let i = 0; i < 8; i++) { const a = i * 45, v = vec(a, w.ridge(a) + 1.4), q = near && !w.hidden(w.east(v)) && at(v); put("w" + i, WAYS[i * 2], "way", q && q[0] > 0.02 && q[0] < 0.98 && !(S.view === "tower" && top && Math.abs(q[0] - top[0]) * W < 64) && !told.some((o) => Math.abs(o[0] - q[0]) * W < 44 && Math.abs(o[1] - q[1]) * Y < 44) && q, 0, -20, true); }
-  { const on = near && st.show > 0.5 && st.night > 0.5, last = Object.values(BARS).filter((q) => q.on).at(-1)?.box, shade = last ? [last.offsetLeft + last.offsetWidth + 60, last.offsetTop + last.offsetHeight + 24] : [0, 0], x = B.axes(mod(S.b), S.a).d; for (const [n, v] of w.figures()) { const c = on && v.y > 0.16 && w.onScreen(w.toward(v)), p = c && !(c[1] * Y < shade[1] && c[0] * W < shade[0]) && c, lit = p && v.x * x[0] + v.y * x[1] + v.z * x[2] > Math.cos(13 * RAD); put("f" + n, n, "star", p, 0, -8, true); if (p) tags["f" + n].classList.toggle("lit", lit); } }
+  { const on = near && calmSky && st.show > 0.5 && st.night > 0.5, last = Object.values(BARS).filter((q) => q.on).at(-1)?.box, shade = last ? [last.offsetLeft + last.offsetWidth + 60, last.offsetTop + last.offsetHeight + 24] : [0, 0], x = B.axes(mod(S.b), S.a).d; for (const [n, v] of w.figures()) { const c = on && v.y > 0.16 && w.onScreen(w.toward(v)), p = c && !(c[1] * Y < shade[1] && c[0] * W < shade[0]) && c, lit = p && v.x * x[0] + v.y * x[1] + v.z * x[2] > Math.cos(13 * RAD); put("f" + n, n, "star", p, 0, SMALL.has(n) ? 15 : -8, true); if (p) tags["f" + n].classList.toggle("lit", lit); } }
   let foot = null; if (S.spot && !S.spot.sky && !S.sweep && S.view !== "horn" && S.view !== "cell") { let lo = -1, x0 = 9, x1 = -9; const x = B.axes(mod(S.b), S.a); for (let i = 0; i < 24; i++) { const p = B.land(x.o, B.ray(x, B.WIDTH / 2, i * 15)), q = p && w.onScreen(new w.T.Vector3(...p)); if (q) { lo = Math.max(lo, q[1]); x0 = Math.min(x0, q[0]); x1 = Math.max(x1, q[0]); } } if (lo > 0) foot = [(x0 + x1) / 2, lo]; }
   put("foot", foot ? `Footprint ${S.spot.long.toFixed(0)} × ${S.spot.wide.toFixed(0)} m` : "", "spot", foot, 0, 9, true);
   const c = w.plan.cells["1 km"], p = (x, y, h = 0) => w.onScreen(new w.T.Vector3(x, w.H(x, -y) + h, -y)); const n2 = w.plan.cells["200 m"]; put("nisar", "200 m cell of the NISAR satellite", "", S.view === "field" && w.eye.close && p(n2[0], n2[3]), 0, -26); put("cell", "1 km satellite cell", "", S.view === "cell" && w.eye.close && p(c[0], c[3]), 0, -24); put("sub", "200 m", "", S.view === "cell" && w.eye.close && p((c[0] * 9 + c[2]) / 10, c[1]), 0, 8, true); put("here", "Tower", "spot", (S.view === "cell") && w.eye.close && p(0, 0, 8), 12, -10); put("dots", "Soil moisture station", "", S.view === "cell" && w.eye.close && p(w.plan.stations[2][0], w.plan.stations[2][1]), 12, -9);
@@ -155,8 +178,8 @@ stage.addEventListener("keydown", (e) => { const k = { ArrowLeft: [-2, 0], Arrow
 $("#aims").addEventListener("click", (e) => w && e.target.dataset.a && pick(e.target.dataset.a)); $("#round").addEventListener("click", () => w && pick("scan")); $("#views").addEventListener("click", (e) => w && e.target.dataset.v && (/field|cell/.test(e.target.dataset.v) ? land : look)(e.target.dataset.v)); $("#light").addEventListener("click", (e) => w && e.target.dataset.l && radio(+e.target.dataset.l));
 const steer = (b, a) => { rest(a > 92); hint.classList.add("off"); press($("#aims"), "a", ""); aim(b, a); if (S.view !== "tower") return; const up = S.ga > (S.sky ? 84 : 92); if (up !== S.sky || (up && Math.abs(mod(S.gb + 187 - w.want.yaw + 180) - 180) > 30)) look("tower", up); };
 $("#az").addEventListener("input", (e) => w && steer(+e.target.value, S.ga)); $("#el").addEventListener("input", (e) => w && steer(S.gb, +e.target.value));
-$("#time").addEventListener("input", (e) => { S.tw = null; S.play = S.live = S.loop = false; S.replay = null; S.time = today + e.target.value * 60; stale = true; buttons(); }); $("#wet").addEventListener("input", (e) => { S.wet = +e.target.value; wetText(); stale = true; why(); });
-$("#play").addEventListener("click", () => { S.replay = null; S.tw = null; S.live = S.loop = false; S.play = !S.play; buttons(); }); $("#now").addEventListener("click", () => { S.replay = null; S.loop = false; goTime(Date.now() / 1000); S.live = true; buttons(); });
+$("#time").addEventListener("input", (e) => { settle(); S.play = S.live = S.loop = false; S.replay = null; S.time = S.base + e.target.value * 60; stale = true; buttons(); }); $("#wet").addEventListener("input", (e) => { S.wet = +e.target.value; wetText(); stale = true; why(); });
+$("#play").addEventListener("click", () => { S.replay = null; settle(); S.live = S.loop = false; S.play = !S.play; buttons(); }); $("#now").addEventListener("click", () => { S.replay = null; S.loop = false; goTime(Date.now() / 1000); S.live = true; buttons(); });
 $("#full").addEventListener("click", () => (document.fullscreenElement ? document.exitFullscreen() : $("#sim").requestFullscreen?.())); const wetText = () => { const i = $("#wet"); i.value = S.wet; fill(i); $("#wetOut").textContent = S.wet.toFixed(2) + " m³/m³"; };
 { const s = $("#scale"); s.querySelector(".ramp").style.background = `linear-gradient(90deg, ${LEVELS.map(([K, r, g, b]) => `rgb(${r} ${g} ${b}) ${(place(K) * 100).toFixed(1)}%`).join(", ")})`; s.querySelector(".ticks").append(...[3, 10, 30, 100, 300].map((K) => Object.assign(document.createElement("i"), { textContent: K, style: `left:${(clamp(place(K), 0.01, 0.97) * 100).toFixed(1)}%` }))); }
 
@@ -207,7 +230,7 @@ const KIND = { soil: ["Soil", "#008a17"], sky: ["Sky", "#6a4ce2"], sun: ["Sun", 
 async function lastDay() {
   const a = await fetch("data/daily.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null); if (!a?.looks?.length) return; $("#day").hidden = false; const n = (k) => a.looks.filter((l) => l.k === k).reduce((s, l) => s + l.n, 0), L = a.looks;
   $("#dayText").textContent = `From ${clock(L[0].t)} on ${date(L[0].t)} to ${clock(L.at(-1).t)} on ${date(L.at(-1).t)}, Korean time, the antenna took ${a.looks.reduce((s, l) => s + l.n, 0)} readings: ${["soil", "sky", "sun"].filter(n).map((k) => `${n(k)} of the ${KIND[k][0] === "Sun" ? "Sun" : KIND[k][0].toLowerCase()}`).join(", ").replace(/, ([^,]*)$/, " and $1")}.`;
-  $("#replay").onclick = () => { $("#sim").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }); press($("#aims"), "a", ""); rest(true); S.play = S.live = S.loop = false; S.tw = null; S.cal = S.show = 0; buttons(); radio(0); look("tower", true); w.want.pitch = 4; w.want.dist = 38; w.want.at.set(0, 7, 0); w.want.yaw = w.eye.yaw + mod(340 - w.eye.yaw + 180) - 180; hint.textContent = "Replay of the real antenna, one day in a minute. Click to stop."; hint.classList.remove("off"); S.replay = { day: a, i: 0, at: performance.now() / 1000, rate: (L.at(-1).t - L[0].t) / 60 }; };
+  $("#replay").onclick = () => { $("#sim").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }); press($("#aims"), "a", ""); rest(true); S.play = S.live = S.loop = false; settle(); S.base = today; S.cal = S.show = S.glow = 0; clearTimeout(quiet); buttons(); radio(0); look("tower", true); w.want.pitch = 4; w.want.dist = 38; w.want.at.set(0, 7, 0); w.want.yaw = w.eye.yaw + mod(340 - w.eye.yaw + 180) - 180; hint.textContent = "Replay of the real antenna, one day in a minute. Click to stop."; hint.classList.remove("off"); S.replay = { day: a, i: 0, at: performance.now() / 1000, rate: (L.at(-1).t - L[0].t) / 60 }; };
   const box = $("#cDay"), draw = () => { if (!box.clientWidth) return; box.replaceChildren(); const W = box.clientWidth, H = 436, R = Math.min(W / 2 - 34, 180), cx = W / 2, cy = 202, NS = "http://www.w3.org/2000/svg", el = (t, o, p) => { const e = document.createElementNS(NS, t); for (const k in o) e.setAttribute(k, o[k]); p.append(e); return e; }, s = el("svg", { viewBox: `0 0 ${W} ${H}` }, box); box.style.height = H + "px"; const pt = (b, g) => [cx + Math.sin(b * RAD) * g / 125 * R, cy - Math.cos(b * RAD) * g / 125 * R];
     el("circle", { cx, cy, r: R, fill: "#eef2f8", stroke: "none" }, s); el("circle", { cx, cy, r: 90 / 125 * R, fill: "#f0ede0", stroke: "#8d897c" }, s); el("circle", { cx, cy, r: 45 / 125 * R, fill: "none", stroke: "#dcd7c6" }, s); for (const [n, b] of [["N", 0], ["E", 90], ["S", 180], ["W", 270]]) { const [x, y] = pt(b, 136); el("text", { x, y: y + 5, "text-anchor": "middle", class: "name" }, s).textContent = n; } el("text", { x: cx, y: cy - 90 / 125 * R + 19, "text-anchor": "middle" }, s).textContent = "Horizon"; el("text", { x: cx, y: cy + 5, "text-anchor": "middle" }, s).textContent = "Straight down";
     const tipBox = document.createElement("div"); tipBox.className = "box"; tipBox.hidden = true; for (const l of L) { const [x, y] = pt(l.b, l.a), c = el("circle", { cx: x, cy: y, r: 5, fill: KIND[l.k][1], stroke: "#fff", "stroke-width": 1.5 }, s), hit = el("circle", { cx: x, cy: y, r: 12, fill: "transparent" }, s); hit.addEventListener("pointerenter", () => { c.setAttribute("r", 7); tipBox.hidden = false; tipBox.textContent = `${clock(l.t)} KST, ${KIND[l.k][0].toLowerCase() === "sun" ? "Sun" : KIND[l.k][0].toLowerCase()}, azimuth ${Math.round(l.b)}°, ${l.a < 90 ? `incidence ${Math.round(l.a)}°` : `${Math.round(l.a - 90)}° above the horizon`}`; tipBox.style.transform = `translate(${clamp(x + 12, 0, W - tipBox.offsetWidth)}px, ${y + 12}px)`; }); hit.addEventListener("pointerleave", () => { c.setAttribute("r", 5); tipBox.hidden = true; }); }
