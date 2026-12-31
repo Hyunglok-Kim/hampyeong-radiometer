@@ -1,8 +1,8 @@
 /* The page: a visitor turns a virtual copy of the tower; charts explain what the antenna receives. Everything shown is calculated. */
-import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=c807bea8";
-import { antenna, field, soil, air, SUN } from "./model.js?v=c807bea8";
-import { RAD, clamp, mod, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=c807bea8";
-import { chart } from "./chart.js?v=c807bea8";
+import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=f4cd3fc7";
+import { antenna, field, soil, air, SUN } from "./model.js?v=f4cd3fc7";
+import { RAD, clamp, mod, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=f4cd3fc7";
+import { chart } from "./chart.js?v=f4cd3fc7";
 
 const $ = (q) => document.querySelector(q), B = globalThis.hydroBeam, KST = 9 * 3600, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, soft = (x) => x * x * (3 - 2 * x);
 const start = (t) => Math.floor((t + KST) / 86400) * 86400 - KST, clock = (t) => new Date((t + KST) * 1000).toISOString().slice(11, 16), date = (t) => new Date((t + KST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });

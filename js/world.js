@@ -2,10 +2,10 @@
    world(box, { film }) -> Promise of the handle at the end of this file. Bearings are clockwise from true north; angle 0 = straight down, 90 = horizon.
    Three.js axes: x east, y up, z south; 0 = the ground at the mast. */
 import * as T from "../vendor/three.module.js";
-import { STARS, FIGURES } from "./skydata.js?v=c807bea8";
-import { RAD, clamp, mod, local, toGal, bodies, by, flip, vec, dot, SCALE, loadMap } from "./astro.js?v=c807bea8";
-import "./beam.js?v=c807bea8";
-import { tower } from "./tower.js?v=c807bea8";
+import { STARS, FIGURES } from "./skydata.js?v=f4cd3fc7";
+import { RAD, clamp, mod, local, toGal, bodies, by, flip, vec, dot, SCALE, loadMap } from "./astro.js?v=f4cd3fc7";
+import "./beam.js?v=f4cd3fc7";
+import { tower } from "./tower.js?v=f4cd3fc7";
 
 export const TURN = [-62, 196], TILT = [28, 122], CAL = { bearing: 81.5, angles: [106, 110, 114, 118, 122] };          // what the tower can reach; where the cold sky is measured
 /* The scan with which the page and the film open: over the fields from the left to the right, then back over the woods (angles in degrees), and the places where a number stands: bearing, metres from the mast, 1 = a tree.
@@ -201,7 +201,8 @@ ${colours("glow", GLOW)}
     const b = state.b = bodies(state.time), other = state.time + state.turn * 3590.17, far = state.turn ? bodies(other) : b, s = east(b.sun), high = Math.asin(clamp(b.sun[2], -1, 1)), day = soft(-0.11, 0.13, high), G = toGal(other), P = flip([[0, 0, -1], [1, 0, 0], [0, 1, 0]]), L = local(other);          // turn: hours by which the stars, the Milky Way, the Moon and the planets are turned on; the Sun stays
     const g = G.map((r) => P.map((c) => dot(r, c))), q = [L[1], L[2], L[0].map((x) => -x)]; U.uGal.value.set(...g.flat()); EQ.value.set(...q.flat()); U.uSun.value.copy(s); U.uAlt.value = high;
     wander.forEach((w, i) => { const v = east(far[w[0]]); v.toArray(wp, 3 * i); }); wg.attributes.position.needsUpdate = true; state.night = soft(0.02, -0.17, high);
-    const moon = east(far.moon), use = high > 0.015 ? s : moon.y > 0.1 ? moon : V(0.4, 0.8, 0.35).normalize(); sunlight.position.copy(use).multiplyScalar(60); sunlight.color.set("#8fa8e8").lerp(tint.set("#ffb068").lerp(new T.Color("#fff1dc"), soft(0.03, 0.36, high)), day); sunlight.intensity = 0.75 * (1 - day) + 2.7 * day * soft(-0.02, 0.12, high) + 0.5 * day; fill.intensity = 0.85 + 0.6 * day; fill.color.set("#4a6fa8").lerp(tint.set("#cfe0f0"), day); fill.groundColor.set("#1f2c3c").lerp(tint.set("#5c5a3c"), day); for (const x of Object.values(mast.mats)) x.envMapIntensity = 0.22 + 0.63 * day; R.shadowMap.needsUpdate = true;
+    // the light fades out where it changes over from the Sun to the Moon, else the ground jumps from one picture to the next
+    const moon = east(far.moon), use = high > 0.015 ? s : moon.y > 0.1 ? moon : V(0.4, 0.8, 0.35).normalize(); sunlight.position.copy(use).multiplyScalar(60); sunlight.color.set("#8fa8e8").lerp(tint.set("#ffb068").lerp(new T.Color("#fff1dc"), soft(0.03, 0.36, high)), day); sunlight.intensity = (0.75 * (1 - day) + 2.7 * day * soft(-0.02, 0.12, high) + 0.5 * day) * (high > 0.015 ? soft(0.015, 0.04, high) : soft(0.015, -0.075, high)); fill.intensity = 0.85 + 0.6 * day; fill.color.set("#4a6fa8").lerp(tint.set("#cfe0f0"), day); fill.groundColor.set("#1f2c3c").lerp(tint.set("#5c5a3c"), day); for (const x of Object.values(mast.mats)) x.envMapIntensity = 0.22 + 0.63 * day; R.shadowMap.needsUpdate = true;
   }
 
   /* ---------- the beam in the air ---------- */
