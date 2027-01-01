@@ -1,9 +1,9 @@
 /* "From signal to soil moisture": a virtual tower scans the ground around it at 60 degrees, before and after rain, and the soil moisture is found from the two numbers that it receives. Everything here is simulated.
    Soil: the made-up map of the 3D view as the beam sees it (REL, made by tools/make_above.py together with the picture steps/above.webp).
    Model: antenna() of model.js for a field with short grass. Search: soil moisture and opacity of the plants are both unknown and are found from both polarizations together, as the dual channel algorithm of the SMAP satellite does. */
-import { antenna } from "./model.js?v=e58fa232";
-import { RAD, clamp } from "./astro.js?v=e58fa232";
-import { MOIST, turn } from "./world.js?v=e58fa232";
+import { antenna } from "./model.js?v=31410468";
+import { RAD, clamp } from "./astro.js?v=31410468";
+import { MOIST, turn } from "./world.js?v=31410468";
 
 const ANGLE = 60, FROM = -60, STEP = 4, ENDS = [-62, 196], SPEED = 29, DRY = 0.3, WET = 0.5;          // degrees, degrees per second, soil moisture of the whole map before and after the rain
 const REL = [.519, .520, .520, .522, .524, .527, .528, .537, .549, .570, .595, .623, .640, .660, .691, .708, .723, .748, .769, .777, .790, .790, .806, .808, .805, .808, .819, .820, .838, .843, .864, .861, .865, .855, .829, .807, .782, .757, .730, .731, .725, .728, .753, .781, .782, .792, .787, .790, .791, .780, .764, .741, .720, .691, .670, .656, .638, .622, .606, .592, .583, .576, .577, .581, .586];
@@ -70,7 +70,7 @@ export async function found({ map, plots, noise, out, say, calm }) {
   const path = (k) => { let s = "", on = false; for (let i = 0; i < N; i++) { const q = got[i]; if (q) { s += (on ? "L" : "M") + G.X(deg(i)).toFixed(1) + " " + G.K(q[k]).toFixed(1); on = true; } else on = false; } return s; };
   const lines = () => { G.h.setAttribute("d", path("h")); G.v.setAttribute("d", path("v")); }, soil = () => G.truth.setAttribute("d", REL.map((r, i) => (i ? "L" : "M") + G.X(deg(i)).toFixed(1) + " " + G.M(S.wet * r).toFixed(1)).join(""));
   /** draws one reading: its dot with the uncertainty, its piece of the map */
-  function place(i) { const q = got[i]; if (!q) return; const d = G.dots[i], y = G.M(q.m), e = q.sd * S.noise * (G.b3 - G.M(0.5)) / 0.5; d.e.style.transform = `translate(${G.X(deg(i)).toFixed(1)}px, ${y.toFixed(1)}px)`; d.e.setAttribute("opacity", 1); set(d.bar, { y1: -Math.max(0, Math.min(e, y - G.M(0.5))), y2: Math.min(e, G.b3 - y) }); d.c.setAttribute("fill", colour(q.m)); set(cells[i], { fill: colour(q.m), opacity: 0.86 }); }
+  function place(i) { const q = got[i]; if (!q) return; const d = G.dots[i], y = G.M(q.m), e = q.sd * S.noise * (G.b3 - G.M(0.5)) / 0.5; d.e.style.transition = d.on ? "" : "none"; d.on = true; d.e.style.transform = `translate(${G.X(deg(i)).toFixed(1)}px, ${y.toFixed(1)}px)`; d.e.setAttribute("opacity", 1); set(d.bar, { y1: -Math.max(0, Math.min(e, y - G.M(0.5))), y2: Math.min(e, G.b3 - y) }); d.c.setAttribute("fill", colour(q.m)); set(cells[i], { fill: colour(q.m), opacity: 0.86 }); }
   /** takes a reading in direction i: new noise, or the noise z */
   function take(i, z = [gauss(), gauss()], wet = S.wet) { const [h, v] = signal(wet * REL[i]), q = [h + S.noise * z[0], v + S.noise * z[1]]; got[i] = { z, wet, h: q[0], v: q[1], ...search(...q) }; S.z = z; if (G) place(i); }
   /** what the antenna receives and finds at this moment */
