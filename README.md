@@ -10,7 +10,7 @@ The page opens with a virtual copy of the tower that scans the fields and the wo
 | `data/land/` | Terrain, colours and trees round the tower, from the drone and lidar surveys of the site. The far fields are simplified. `soil.webp` is a made-up map: the outlines of the fields are real, but the soil moisture and the water in the trees are invented for the demonstration and are not measurements |
 | `data/daily.json` | When and where the real antenna looked during its latest day, in whole degrees. Renewed once a day |
 | `steps/`, `media/` | Still pictures of the page, and the loops shown on hydroai.net. Both come from the simulation |
-| `photos/` | Photographs by the lab: the tower, a drone with an L-band radiometer, a soil moisture sensor. `tower-model.webp` is the 3D model drawn from the place where `tower.webp` was taken |
+| `photos/` | Photographs by the lab: the tower, its antenna, a drone with an L-band radiometer. `tower-model.webp` is the 3D model drawn from the place where `tower.webp` was taken |
 | `vendor/` | three.js r160 (MIT licence, see `vendor/three.LICENSE.txt`) |
 
 To look at it on your own computer: `python3 -m http.server` in this folder, then open http://localhost:8000.
