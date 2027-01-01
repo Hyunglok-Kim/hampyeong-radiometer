@@ -1,8 +1,9 @@
 /* The page: a visitor turns a virtual copy of the tower; charts explain what the antenna receives. Everything shown is calculated. */
-import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=9ec64e87";
-import { antenna, field, soil, air, SUN } from "./model.js?v=9ec64e87";
-import { RAD, LON, clamp, mod, day, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=9ec64e87";
-import { chart } from "./chart.js?v=9ec64e87";
+import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=e58fa232";
+import { antenna, field, soil, air, SUN } from "./model.js?v=e58fa232";
+import { RAD, LON, clamp, mod, day, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=e58fa232";
+import { chart } from "./chart.js?v=e58fa232";
+import { found } from "./found.js?v=e58fa232";
 
 const $ = (q) => document.querySelector(q), B = globalThis.hydroBeam, KST = 9 * 3600, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, soft = (x) => x * x * (3 - 2 * x);
 const start = (t) => Math.floor((t + KST) / 86400) * 86400 - KST, clock = (t) => new Date((t + KST) * 1000).toISOString().slice(11, 16), date = (t) => new Date((t + KST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -239,6 +240,10 @@ async function lastDay() {
 }
 $("#steps").append(...[["tower", "steps/patch.webp", "10 m: one look of the antenna", "Half of the signal comes from an ellipse this size. At 45° it is about 6 m long and 4 m wide."], ["field", "steps/field.webp", "200 m: a NISAR cell", "The radar satellite NISAR maps soil moisture in cells of 200 m. This one holds rice, upland fields and the edge of a wood."], ["cell", "steps/cell.webp", "1 km: the core cell of the site", "Stations, drones and the tower together give the mean of this cell, the number a satellite product is tested against."]].map(([v, src, h, p]) => { const b = document.createElement("button"), i = new Image(); i.src = src; i.alt = ""; i.loading = "lazy"; b.append(i, Object.assign(document.createElement("b"), { textContent: h }), Object.assign(document.createElement("span"), { textContent: p })); b.onclick = () => { $("#sim").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }); if (w) land(v); }; return b; }));
 
+/* ---------- from signal to soil moisture ---------- */
+{ const k = $("#found .key"); k.querySelector(".ramp").style.background = $("#keys [data-k=moist] .ramp").style.background; k.querySelector(".ticks").replaceChildren(...BARS.moist.ticks.map((v) => Object.assign(document.createElement("i"), { textContent: v.toFixed(1), style: `left:${clamp(BARS.moist.x(v), 2, 97).toFixed(1)}%` }))); }
+const analysis = found({ map: $("#above"), plots: $("#plots"), noise: $("#noise"), out: $("#noiseOut"), say: $("#noiseSay"), calm });
+
 /* ---------- the photographs ---------- */
 { const box = $("#compare"), range = box.querySelector("input"), set = (v) => { v = clamp(v, 0, 100); box.style.setProperty("--x", v + "%"); range.value = v; }, at = (e) => { const r = box.getBoundingClientRect(); set((e.clientX - r.left) / r.width * 100); }; let used = calm, down = null;
   box.addEventListener("pointerdown", (e) => { used = true; down = e.clientX; box.setPointerCapture(e.pointerId); if (e.pointerType === "mouse") at(e); }); box.addEventListener("pointermove", (e) => { if (down != null && (e.pointerType === "mouse" || Math.abs(e.clientX - down) > 4)) at(e); }); for (const n of ["pointerup", "pointercancel"]) box.addEventListener(n, () => { down = null; }); box.addEventListener("click", (e) => { if (e.detail) at(e); }); range.addEventListener("input", () => { used = true; set(+range.value); });
@@ -246,7 +251,7 @@ $("#steps").append(...[["tower", "steps/patch.webp", "10 m: one look of the ante
   new IntersectionObserver(async ([e], o) => { if (!e.isIntersecting) return; o.disconnect(); await Promise.all([...box.querySelectorAll("img")].map((i) => i.decode().catch(() => {}))); const t0 = performance.now() + 400, go = (t) => { if (used) return; const s = clamp((t - t0) / 3200, 0, 1); set(50 + 33 * Math.sin(2 * Math.PI * s * s * (3 - 2 * s))); if (s < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }, { threshold: 0.45 }).observe(box); }
 
 /* ---------- start ---------- */
-if (matchMedia("(hover: none)").matches) hint.textContent = "Tap the fields or the trees to read a value. Drag to look around.";
+if (matchMedia("(hover: none)").matches) { hint.textContent = "Tap the fields or the trees to read a value. Drag to look around."; $("#foundHow").textContent = "Drag over the figure"; }
 wetText(); fill($("#inc")); why(); ruler();
 { const send = () => parent !== window && parent.postMessage({ type: "portalHeight", height: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) }, "*"); addEventListener("load", send); new ResizeObserver(send).observe(document.body); setTimeout(send, 1500); }
 try {

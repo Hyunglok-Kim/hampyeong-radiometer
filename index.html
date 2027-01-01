@@ -7,7 +7,7 @@
 <meta name="description" content="Turn the antenna of an L-band radiometer over a Korean rice valley and see what it would receive from the soil, the sky, the Sun and the Milky Way.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Archivo:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/page.css?v=9ec64e87">
+<link rel="stylesheet" href="css/page.css?v=e58fa232">
 </head>
 <body>
 <main>
@@ -53,6 +53,21 @@
       </div>
     </div>
     <p class="note"><b>This is a simulation.</b> You are turning a virtual copy, more than 200 times faster than the real tower, and every value is calculated from physical models. The soil moisture of the fields and the water in the trees are made up for this page. They are not measurements. The real antenna is run by the lab. The land is shown as a drone saw it on 9 October 2026, with the far fields and the trees simplified. Stars and constellations stand in their true places, but are drawn far brighter than the eye sees them. The cold sky is shown on an early summer night, when the bright side of the Milky Way rises in the east. Its glow is the sky at 1.4 GHz, which the eye cannot see.</p>
+  </section>
+
+  <section class="part wide" id="found">
+    <div class="duo">
+      <div class="say"><h2>From signal to soil moisture</h2>
+        <p>The antenna does not measure water. It receives two numbers, the brightness temperatures in horizontal and vertical polarization. A model then tries every soil moisture, and the one that explains both numbers best is the answer.</p>
+        <p>Here a virtual tower scans the ground around it at 60°, before and after rain. <span id="foundHow">Move over the figure</span> to turn it yourself. Everything is simulated, so the answer can be checked against the true soil.</p></div>
+      <div class="say"><label class="line"><span>Noise in each reading</span><output id="noiseOut"></output><input id="noise" type="range" min="0" max="4" step="0.5" value="1"></label>
+        <p class="say2" id="noiseSay"></p></div>
+    </div>
+    <figure class="lab">
+      <div><div class="above" id="above"><img src="steps/above.webp" width="880" height="880" alt="The ground around the tower from above: grass, rice fields to the north and east, a road in the west."></div>
+        <div class="key"><span>Soil moisture found, m³/m³</span><div class="ramp"></div><div class="ticks"></div></div></div>
+      <div><div class="plots" id="plots"></div></div>
+    </figure>
   </section>
 
   <section class="part" id="soil">
@@ -122,11 +137,11 @@
     <div class="say"><h2>Data and contact</h2>
       <p>Measured brightness temperatures are not public yet. If you would like to work with them, or to use the site for your own satellite or drone product, please <a href="https://www.hydroai.net/contact" target="_top">write to us</a>.</p>
       <h3>What the simulation is built on</h3>
-      <p class="small">Soil: dielectric model of Mironov et al. (2009), Fresnel reflection and the tau-omega model for plants. Sky: 1.4 GHz survey of Reich, Testori and co-workers. Sun: a quiet day at 75 solar flux units. Antenna: pattern calculated from the size of the horn. Terrain and colours: drone and lidar surveys of the Hampyeong Cal/Val site.</p></div>
+      <p class="small">Soil: dielectric model of Mironov et al. (2009), Fresnel reflection and the tau-omega model for plants. Soil moisture from the signal: soil and plants are found together from both polarizations, as in the dual channel algorithm of SMAP. Sky: 1.4 GHz survey of Reich, Testori and co-workers. Sun: a quiet day at 75 solar flux units. Antenna: pattern calculated from the size of the horn. Terrain and colours: drone and lidar surveys of the Hampyeong Cal/Val site.</p></div>
   </section>
   <footer>GIST HydroAI Lab, Gwangju Institute of Science and Technology</footer>
 </main>
 <script>(function(){var p=new URLSearchParams(location.search);if(p.get("embed")==="1")document.body.classList.add("embed");if(p.get("hidefooter")==="1")document.body.classList.add("nofoot")})()</script>
-<script type="module" src="js/page.js?v=9ec64e87"></script>
+<script type="module" src="js/page.js?v=e58fa232"></script>
 </body>
 </html>

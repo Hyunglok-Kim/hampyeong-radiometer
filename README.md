@@ -6,7 +6,7 @@ The page opens with a virtual copy of the tower that scans the fields and the wo
 
 | Path | What it is |
 |---|---|
-| `index.html`, `css/`, `js/` | The page. `js/model.js` calculates the signal, `js/astro.js` the places of the Sun, the Moon, the planets, the stars and the Milky Way, and `js/world.js` draws the scene |
+| `index.html`, `css/`, `js/` | The page. `js/model.js` calculates the signal, `js/astro.js` the places of the Sun, the Moon, the planets, the stars and the Milky Way, `js/world.js` draws the scene, and `js/found.js` finds the soil moisture from a simulated signal |
 | `data/land/` | Terrain, colours and trees round the tower, from the drone and lidar surveys of the site. The far fields are simplified. `soil.webp` is a made-up map: the outlines of the fields are real, but the soil moisture and the water in the trees are invented for the demonstration and are not measurements |
 | `data/daily.json` | When and where the real antenna looked during its latest day, in whole degrees. Renewed once a day |
 | `steps/`, `media/` | Still pictures of the page, and the loops shown on hydroai.net. Both come from the simulation |
@@ -18,6 +18,7 @@ To look at it on your own computer: `python3 -m http.server` in this folder, the
 ## Sources
 
 - Soil: dielectric model of Mironov et al. (2009), Fresnel reflection, tau-omega model for the vegetation
+- Soil moisture from the signal: soil moisture and opacity of the plants are found together from both polarizations, as in the dual channel algorithm of SMAP (Chaubell et al., 2020)
 - Sky at 1.4 GHz: Stockert and Villa Elisa continuum surveys (Reich, Testori and co-workers)
 - Water in the trees: made up with the equation of the SMAP mission for vegetation water content (NDVI, mixed forest)
 - Stars: Bright Star Catalogue, 5th edition

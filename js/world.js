@@ -3,10 +3,10 @@
    world(box, { film }) -> Promise of the handle at the end of this file. Bearings are clockwise from true north; angle 0 = straight down, 90 = horizon.
    Three.js axes: x east, y up, z south; 0 = the ground at the mast. */
 import * as T from "../vendor/three.module.js";
-import { STARS, FIGURES } from "./skydata.js?v=9ec64e87";
-import { RAD, clamp, mod, local, toGal, bodies, by, flip, vec, dot, SCALE, loadMap } from "./astro.js?v=9ec64e87";
-import "./beam.js?v=9ec64e87";
-import { tower } from "./tower.js?v=9ec64e87";
+import { STARS, FIGURES } from "./skydata.js?v=e58fa232";
+import { RAD, clamp, mod, local, toGal, bodies, by, flip, vec, dot, SCALE, loadMap } from "./astro.js?v=e58fa232";
+import "./beam.js?v=e58fa232";
+import { tower } from "./tower.js?v=e58fa232";
 
 export const TURN = [-62, 196], TILT = [28, 122], CAL = { bearing: 81.5, angles: [106, 110, 114, 118, 122] };          // what the tower can reach; where the cold sky is measured
 /* The scan with which the page and the film open: over the fields from the left to the right, then back over the woods (angles in degrees), and the places where a number stands: bearing, metres from the mast, 1 = a tree.
