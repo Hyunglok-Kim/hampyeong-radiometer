@@ -7,7 +7,7 @@
 <meta name="description" content="Turn the antenna of an L-band radiometer over a Korean rice valley and see what it would receive from the soil, the sky, the Sun and the Milky Way.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&family=Archivo:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="css/page.css?v=7863dbdd">
+<link rel="stylesheet" href="css/page.css?v=b83b83dc">
 </head>
 <body>
 <main>
@@ -53,6 +53,23 @@
       </div>
     </div>
     <p class="note"><b>This is a simulation.</b> You are turning a virtual copy, more than 200 times faster than the real tower, and every value is calculated from physical models. The soil moisture of the fields and the water in the trees are made up for this page. They are not measurements. The real antenna is run by the lab. The land is shown as a drone saw it on 9 October 2026, with the far fields and the trees simplified. Stars and constellations stand in their true places, but are drawn far brighter than the eye sees them. The cold sky is shown on an early summer night, when the bright side of the Milky Way rises in the east. Its glow is the sky at 1.4 GHz, which the eye cannot see.</p>
+  </section>
+
+  <section class="part wide" id="field">
+    <h2>The tower in the field</h2>
+    <p>The real antenna stands on a mast above a cabin in the rice valley of Hampyeong. Drag the line to compare a photograph with the 3D model of this page.</p>
+    <div class="shots">
+      <figure id="compare">
+        <img src="photos/tower.webp" width="1200" height="1440" loading="lazy" draggable="false" alt="Photograph of the tower on a winter day: a grey cabin, a steel mast with a ladder, and the horn antenna at the top."><img class="over" src="photos/tower-model.webp" width="1200" height="1440" loading="lazy" draggable="false" alt="The 3D model of the tower, seen from the same place.">
+        <span class="name">Photograph<small>30 December 2026</small></span><span class="name end">3D model<small>of this page</small></span>
+        <i aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg></i>
+        <input type="range" min="0" max="100" step="1" value="50" aria-label="Move the line between the photograph and the 3D model">
+      </figure>
+      <button class="shot tall" data-big="evening"><img src="photos/evening.webp" width="900" height="1350" loading="lazy" alt="The tower in the evening, with light in the window of the cabin."><span>Evening at the site, 28 December 2026</span></button>
+      <button class="shot" data-big="drone"><img src="photos/drone.webp" width="760" height="483" loading="lazy" alt="A drone in flight with a flat L-band radiometer under its belly."><span>A drone with its own L-band radiometer</span></button>
+      <button class="shot" data-big="head"><img src="photos/head.webp" width="760" height="483" loading="lazy" alt="The horn, the electronics and the arm that tilts them, seen from below."><span>The antenna, tested at GIST first</span></button>
+      <button class="shot" data-big="sensor"><img src="photos/sensor.webp" width="624" height="396" loading="lazy" alt="A white soil moisture sensor in a hole in the ground."><span>A soil moisture sensor, before it is covered</span></button>
+    </div>
   </section>
 
   <section class="part" id="soil">
@@ -111,7 +128,8 @@
   </section>
   <footer>GIST HydroAI Lab, Gwangju Institute of Science and Technology</footer>
 </main>
+<div id="big" role="dialog" aria-modal="true" aria-label="Photograph" hidden><div><img alt=""><p></p><button data-go="-1" aria-label="Previous photograph"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button data-go="1" aria-label="Next photograph"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button><button data-go="0" aria-label="Close"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></div>
 <script>(function(){var p=new URLSearchParams(location.search);if(p.get("embed")==="1")document.body.classList.add("embed");if(p.get("hidefooter")==="1")document.body.classList.add("nofoot")})()</script>
-<script type="module" src="js/page.js?v=7863dbdd"></script>
+<script type="module" src="js/page.js?v=b83b83dc"></script>
 </body>
 </html>

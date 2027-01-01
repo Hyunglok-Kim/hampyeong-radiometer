@@ -1,8 +1,8 @@
 /* The page: a visitor turns a virtual copy of the tower; charts explain what the antenna receives. Everything shown is calculated. */
-import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=7863dbdd";
-import { antenna, field, soil, air, SUN } from "./model.js?v=7863dbdd";
-import { RAD, LON, clamp, mod, day, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=7863dbdd";
-import { chart } from "./chart.js?v=7863dbdd";
+import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=b83b83dc";
+import { antenna, field, soil, air, SUN } from "./model.js?v=b83b83dc";
+import { RAD, LON, clamp, mod, day, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=b83b83dc";
+import { chart } from "./chart.js?v=b83b83dc";
 
 const $ = (q) => document.querySelector(q), B = globalThis.hydroBeam, KST = 9 * 3600, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, soft = (x) => x * x * (3 - 2 * x);
 const start = (t) => Math.floor((t + KST) / 86400) * 86400 - KST, clock = (t) => new Date((t + KST) * 1000).toISOString().slice(11, 16), date = (t) => new Date((t + KST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -238,6 +238,18 @@ async function lastDay() {
   draw(); new ResizeObserver(draw).observe(box.parentElement);
 }
 $("#steps").append(...[["tower", "steps/patch.webp", "10 m: one look of the antenna", "Half of the signal comes from an ellipse this size. At 45° it is about 6 m long and 4 m wide."], ["field", "steps/field.webp", "200 m: a NISAR cell", "The radar satellite NISAR maps soil moisture in cells of 200 m. This one holds rice, upland fields and the edge of a wood."], ["cell", "steps/cell.webp", "1 km: the core cell of the site", "Stations, drones and the tower together give the mean of this cell, the number a satellite product is tested against."]].map(([v, src, h, p]) => { const b = document.createElement("button"), i = new Image(); i.src = src; i.alt = ""; i.loading = "lazy"; b.append(i, Object.assign(document.createElement("b"), { textContent: h }), Object.assign(document.createElement("span"), { textContent: p })); b.onclick = () => { $("#sim").scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" }); if (w) land(v); }; return b; }));
+
+/* ---------- the photographs ---------- */
+{ const box = $("#compare"), range = box.querySelector("input"), set = (v) => { v = clamp(v, 0, 100); box.style.setProperty("--x", v + "%"); range.value = v; }, at = (e) => { const r = box.getBoundingClientRect(); set((e.clientX - r.left) / r.width * 100); }; let used = calm, down = null;
+  box.addEventListener("pointerdown", (e) => { used = true; down = e.clientX; box.setPointerCapture(e.pointerId); if (e.pointerType === "mouse") at(e); }); box.addEventListener("pointermove", (e) => { if (down != null && (e.pointerType === "mouse" || Math.abs(e.clientX - down) > 4)) at(e); }); for (const n of ["pointerup", "pointercancel"]) box.addEventListener(n, () => { down = null; }); box.addEventListener("click", (e) => { if (e.detail) at(e); }); range.addEventListener("input", () => { used = true; set(+range.value); });
+  // when the picture comes into view the line moves once to and fro, to show that it can be moved
+  new IntersectionObserver(async ([e], o) => { if (!e.isIntersecting) return; o.disconnect(); await Promise.all([...box.querySelectorAll("img")].map((i) => i.decode().catch(() => {}))); const t0 = performance.now() + 400, go = (t) => { if (used) return; const s = clamp((t - t0) / 3200, 0, 1); set(50 + 33 * Math.sin(2 * Math.PI * s * s * (3 - 2 * s))); if (s < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }, { threshold: 0.45 }).observe(box); }
+{ const big = $("#big"), sheet = big.firstElementChild, img = sheet.querySelector("img"), pics = [...document.querySelectorAll(".shot")]; let i = 0;
+  const show = (k) => { i = mod(k, pics.length); const small = pics[i].querySelector("img"); img.src = `photos/${pics[i].dataset.big}-large.webp`; img.alt = small.alt; sheet.querySelector("p").textContent = pics[i].textContent; }, close = () => { big.hidden = true; img.removeAttribute("src"); pics[i].focus({ preventScroll: true }); };
+  // on hydroai.net this page sits in a frame as high as its content, so its own window says nothing about what the visitor sees. The observer measures against the real window: the photograph opens there
+  const open = (k) => new IntersectionObserver(([e], o) => { o.disconnect(); const r = e.intersectionRect, all = r.height < 200; sheet.style.top = (all ? 0 : r.top) + "px"; sheet.style.height = (all ? innerHeight : r.height) + "px"; show(k); big.hidden = false; sheet.querySelector("[data-go='0']").focus({ preventScroll: true }); }).observe(document.body);
+  pics.forEach((b, k) => b.addEventListener("click", () => open(k))); big.addEventListener("click", (e) => { const go = +(e.target.closest("button")?.dataset.go ?? 0); go ? show(i + go) : close(); });
+  addEventListener("keydown", (e) => { if (big.hidden) return; if (e.key === "Escape") close(); else if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); show(i + (e.key === "ArrowLeft" ? -1 : 1)); } else if (e.key === "Tab") { e.preventDefault(); const b = [...sheet.querySelectorAll("button")]; b[mod(b.indexOf(document.activeElement) + (e.shiftKey ? -1 : 1), b.length)].focus({ preventScroll: true }); } }); }
 
 /* ---------- start ---------- */
 if (matchMedia("(hover: none)").matches) hint.textContent = "Tap the fields or the trees to read a value. Drag to look around.";
