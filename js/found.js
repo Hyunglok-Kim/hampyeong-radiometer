@@ -1,9 +1,9 @@
 /* "From signal to soil moisture": a virtual tower scans the ground around it at 60 degrees, before and after rain, and the soil moisture is found from the two numbers that it receives. Everything here is simulated.
    Soil: the made-up map of the 3D view as the beam sees it (REL, made by tools/make_above.py together with the picture steps/above.webp).
    Model: antenna() of model.js for a field with short grass. Search: soil moisture and opacity of the plants are both unknown and are found from both polarizations together, as the dual channel algorithm of the SMAP satellite does. */
-import { antenna } from "./model.js?v=31410468";
-import { RAD, clamp } from "./astro.js?v=31410468";
-import { MOIST, turn } from "./world.js?v=31410468";
+import { antenna } from "./model.js?v=d94dd333";
+import { RAD, clamp } from "./astro.js?v=d94dd333";
+import { MOIST, turn } from "./world.js?v=d94dd333";
 
 const ANGLE = 60, FROM = -60, STEP = 4, ENDS = [-62, 196], SPEED = 29, DRY = 0.3, WET = 0.5;          // degrees, degrees per second, soil moisture of the whole map before and after the rain
 const REL = [.519, .520, .520, .522, .524, .527, .528, .537, .549, .570, .595, .623, .640, .660, .691, .708, .723, .748, .769, .777, .790, .790, .806, .808, .805, .808, .819, .820, .838, .843, .864, .861, .865, .855, .829, .807, .782, .757, .730, .731, .725, .728, .753, .781, .782, .792, .787, .790, .791, .780, .764, .741, .720, .691, .670, .656, .638, .622, .606, .592, .583, .576, .577, .581, .586];
@@ -52,7 +52,7 @@ export async function found({ map, plots, noise, out, say, calm }) {
   /* the plots: signal above, soil moisture below, both by direction; the search stands at the side and shares the scale of the soil moisture */
   const svg = el("svg", { tabindex: 0, role: "img", "aria-label": "Simulated brightness temperatures by direction, the misfit of the model for every soil moisture, and the soil moisture found. The arrow keys turn the antenna." }); plots.append(svg); let G = null;
   function draw() {
-    const W = plots.clientWidth, H = plots.clientHeight; if (!W || !H) return; set(svg, { viewBox: `0 0 ${W} ${H}` }); svg.replaceChildren(); const C = W < 560 ? 92 : clamp(W * 0.27, 150, 256), long = C > 235, L = 40, x1 = W - C - 20, c0 = W - C, c1 = W - 8, t1 = 34, b1 = Math.round(t1 + (H - 150) * 0.42), t3 = b1 + 56, b3 = H - 46, X = (b) => L + (b - ENDS[0]) / (ENDS[1] - ENDS[0]) * (x1 - L), K = (k) => b1 - (k - 150) / 130 * (b1 - t1), M = (m) => b3 - m / 0.5 * (b3 - t3), J = (k) => c0 + k / 15 * (c1 - c0);
+    const W = plots.clientWidth, H = plots.clientHeight; if (!W || !H) return; set(svg, { viewBox: `0 0 ${W} ${H}` }); svg.replaceChildren(); const C = W < 560 ? 92 : clamp(W * 0.29, 150, 256), long = C > 235, L = 40, x1 = W - C - 20, c0 = W - C, c1 = W - 8, t1 = 34, b1 = Math.round(t1 + (H - 150) * 0.42), t3 = b1 + 56, b3 = H - 46, X = (b) => L + (b - ENDS[0]) / (ENDS[1] - ENDS[0]) * (x1 - L), K = (k) => b1 - (k - 150) / 130 * (b1 - t1), M = (m) => b3 - m / 0.5 * (b3 - t3), J = (k) => c0 + k / 15 * (c1 - c0);
     const title = (n, x, y, text, unit) => { el("circle", { cx: x + 9, cy: y - 4.5, r: 9.5, fill: "#B85434" }, svg); el("text", { x: x + 9, y, "text-anchor": "middle", class: "step" }, svg, n); const t = el("text", { x: x + 25, y, class: "name" }, svg, text); if (unit) el("tspan", { class: "unit" }, t, unit); };
     for (const k of [150, 200, 250]) { el("line", { x1: L, x2: x1, y1: K(k), y2: K(k), class: k === 150 ? "axis" : "grid" }, svg); el("text", { x: L - 8, y: K(k) + 4.5, "text-anchor": "end" }, svg, k); }
     for (const m of [0, 0.1, 0.2, 0.3, 0.4, 0.5]) { el("line", { x1: L, x2: x1, y1: M(m), y2: M(m), class: m ? "grid" : "axis" }, svg); el("line", { x1: c0, x2: c1, y1: M(m), y2: M(m), class: m ? "grid" : "axis" }, svg); el("text", { x: L - 8, y: M(m) + 4.5, "text-anchor": "end" }, svg, m.toFixed(1)); }

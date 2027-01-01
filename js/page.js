@@ -1,9 +1,9 @@
 /* The page: a visitor turns a virtual copy of the tower; charts explain what the antenna receives. Everything shown is calculated. */
-import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=31410468";
-import { antenna, field, soil, air, SUN } from "./model.js?v=31410468";
-import { RAD, LON, clamp, mod, day, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=31410468";
-import { chart } from "./chart.js?v=31410468";
-import { found } from "./found.js?v=31410468";
+import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=d94dd333";
+import { antenna, field, soil, air, SUN } from "./model.js?v=d94dd333";
+import { RAD, LON, clamp, mod, day, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=d94dd333";
+import { chart } from "./chart.js?v=d94dd333";
+import { found } from "./found.js?v=d94dd333";
 
 const $ = (q) => document.querySelector(q), B = globalThis.hydroBeam, KST = 9 * 3600, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, soft = (x) => x * x * (3 - 2 * x);
 const start = (t) => Math.floor((t + KST) / 86400) * 86400 - KST, clock = (t) => new Date((t + KST) * 1000).toISOString().slice(11, 16), date = (t) => new Date((t + KST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
