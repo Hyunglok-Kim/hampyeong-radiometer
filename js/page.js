@@ -1,9 +1,9 @@
 /* The page: a visitor turns a virtual copy of the tower; charts explain what the antenna receives. Everything shown is calculated. */
-import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=d94dd333";
-import { antenna, field, soil, air, SUN } from "./model.js?v=d94dd333";
-import { RAD, LON, clamp, mod, day, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=d94dd333";
-import { chart } from "./chart.js?v=d94dd333";
-import { found } from "./found.js?v=d94dd333";
+import { world, TURN, TILT, CAL, LEVELS, MOIST, WATER, SCAN, turn, place } from "./world.js?v=611cf532";
+import { antenna, field, soil, air, SUN } from "./model.js?v=611cf532";
+import { RAD, LON, clamp, mod, day, bodies, gain, toGal, kelvin, vec, dot, loadMap } from "./astro.js?v=611cf532";
+import { chart } from "./chart.js?v=611cf532";
+import { found } from "./found.js?v=611cf532";
 
 const $ = (q) => document.querySelector(q), B = globalThis.hydroBeam, KST = 9 * 3600, calm = matchMedia("(prefers-reduced-motion: reduce)").matches, soft = (x) => x * x * (3 - 2 * x);
 const start = (t) => Math.floor((t + KST) / 86400) * 86400 - KST, clock = (t) => new Date((t + KST) * 1000).toISOString().slice(11, 16), date = (t) => new Date((t + KST) * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
@@ -30,7 +30,7 @@ const NIGHT = (() => {
 /* ---------- simulation; it opens with the scan of the fields and the woods, in the evening ---------- */
 const S = { b: -58, a: SCAN.fields, gb: -58, ga: SCAN.fields, vb: 0, va: 0, time: dusk, tw: null, play: false, live: false, wet: 0.3, radio: 0, view: "tower", sky: false, cal: 0, show: 1, glow: 0, base: today, turn: 0, loop: !calm, scan: null, replay: null, tour: false, sweep: null, rings: [], washing: false, r: null, log: [] };
 let w, map, stale = true, busy = 0;
-const stage = $("#stage"), tip = $("#tip"), hint = $("#hint"), narrow = () => stage.clientWidth < stage.clientHeight * 1.1;
+const stage = $("#stage"), tip = $("#tip"), hint = $("#hint"), real = $("#real"), narrow = () => stage.clientWidth < stage.clientHeight * 1.1;
 const CAM = {
   tower: () => S.tour ? (narrow() ? { yaw: 190, pitch: 8, dist: 36, at: [2, 14, 0], fov: 74 } : { yaw: 190, pitch: 10, dist: 27, at: [2, 12, 0], fov: 57 }) : S.sky ? { yaw: S.gb + 187, dist: 26, at: [0, 12, 0], ...(S.glow ? { pitch: -21, fov: 68 } : { pitch: -14, fov: 60 }) } : narrow() ? { yaw: 205, pitch: 11, dist: 47, at: [6.5, 3, 3], fov: 42 } : { yaw: 205, pitch: 9, dist: 34, at: [4, 4, 1], fov: 42 },
   horn: () => { const x = B.axes(mod(S.b), S.a); return { yaw: S.b + 180, pitch: 90 - S.a, dist: 30, at: x.o.map((v, i) => v + x.d[i] * 30.7), fov: 80 }; },
@@ -132,8 +132,9 @@ function drawStrip(now) {
 }
 
 /* ---------- words in the picture ---------- */
+let shut = null;          // the place of the small clip: no words under it
 const tags = {}, tag = (id, text, cls = "") => tags[id] || (tags[id] = Object.assign($("#labels").appendChild(document.createElement("span")), { textContent: text, className: cls }));
-function put(id, text, cls, at, dx = 0, dy = 0, mid = false) { const e = tag(id, text, cls); if (e.textContent !== text) { e.textContent = text; e.wide = 0; } if (!at) { e.classList.remove("on"); return; } e.classList.add("on"); if (!mid && dx > 0 && at[0] * stage.clientWidth + dx + (e.wide ||= e.offsetWidth) > stage.clientWidth - 6) dx = -dx - e.wide; e.style.transform = `translate(${(at[0] * stage.clientWidth + dx).toFixed(1)}px, ${(at[1] * stage.clientHeight + dy).toFixed(1)}px)${mid ? " translateX(-50%)" : ""}`; }
+function put(id, text, cls, at, dx = 0, dy = 0, mid = false) { const e = tag(id, text, cls); if (e.textContent !== text) { e.textContent = text; e.wide = 0; } if (!at) { e.classList.remove("on"); return; } e.classList.add("on"); if (!mid && dx > 0 && at[0] * stage.clientWidth + dx + (e.wide ||= e.offsetWidth) > stage.clientWidth - 6) dx = -dx - e.wide; if (shut) { const x = at[0] * stage.clientWidth + dx - (mid ? (e.wide ||= e.offsetWidth) / 2 : 0), y = at[1] * stage.clientHeight + dy; if (x < shut[2] && x + (e.wide ||= e.offsetWidth) > shut[0] && y < shut[3] && y > shut[1] - 30) { e.classList.remove("on"); return; } } e.style.transform = `translate(${(at[0] * stage.clientWidth + dx).toFixed(1)}px, ${(at[1] * stage.clientHeight + dy).toFixed(1)}px)${mid ? " translateX(-50%)" : ""}`; }
 const gal = (l, b) => vec(l, b), RADIO = [["Cas A", 111.73, -2.13], ["Cygnus A", 76.19, 5.76], ["Taurus A", 184.56, -5.78], ["Centre of the Milky Way", 0, 0]];
 const SMALL = new Set(["Delphinus", "Lyra", "Canis Minor", "Corona Borealis"]);          // their names stand under them
 let spots = null, wetOf = -1;
@@ -165,7 +166,7 @@ function hover(dt = 0) {
   } else { say.hidden = true;
   more.textContent = j.b == null ? "The tower cannot turn there" : !j.ok ? (u.angle > 90 ? "Too high: the antenna reaches 32° above the horizon" : "Too close to the tower") : `Azimuth ${Math.round(u.bearing) % 360}° ${way(u.bearing)}, ${Math.max(0, j.a - 90).toFixed(0)}° above the horizon`; }
   const W = stage.clientWidth, x = over[2] + 18 + tip.offsetWidth > W ? over[2] - tip.offsetWidth - 14 : over[2] + 18; tip.style.transform = `translate(${Math.max(6, x).toFixed(0)}px, ${clamp(over[3] > stage.clientHeight - 150 ? over[3] - tip.offsetHeight - 16 : over[3] + 18, 6, stage.clientHeight - tip.offsetHeight - 6).toFixed(0)}px)`; }
-stage.addEventListener("pointerdown", (e) => { if (!w || e.target.closest("button") || e.button) return; hold = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, touch: e.pointerType !== "mouse" }; armed = true; });
+stage.addEventListener("pointerdown", (e) => { if (!w || e.target.closest("button, #real") || e.button) return; hold = { id: e.pointerId, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, moved: false, touch: e.pointerType !== "mouse" }; armed = true; });
 addEventListener("pointermove", (e) => {
   if (!w) return; if (hold && e.pointerId === hold.id) { const dx = e.clientX - hold.x, dy = e.clientY - hold.y; if (!hold.moved && Math.hypot(e.clientX - hold.x0, e.clientY - hold.y0) > 6) { hold.moved = true; stage.classList.add("drag"); if (!hold.touch) stage.setPointerCapture(e.pointerId); hint.classList.add("off"); }
     if (hold.moved) { hold.x = e.clientX; hold.y = e.clientY; const k = w.eye.fov / stage.clientHeight * 1.5; if (S.view === "horn") { rest(); press($("#aims"), "a", ""); aim(S.gb - dx * k, S.ga + dy * k); } else { w.want.yaw += -dx * k * 1.6; w.want.pitch = clamp(w.want.pitch + dy * k * 1.4, -32, 86); } } }
@@ -250,11 +251,24 @@ const analysis = found({ map: $("#above"), plots: $("#plots"), noise: $("#noise"
   // when the picture comes into view the line moves once to and fro, to show that it can be moved
   new IntersectionObserver(async ([e], o) => { if (!e.isIntersecting) return; o.disconnect(); await Promise.all([...box.querySelectorAll("img")].map((i) => i.decode().catch(() => {}))); const t0 = performance.now() + 400, go = (t) => { if (used) return; const s = clamp((t - t0) / 3200, 0, 1); set(50 + 33 * Math.sin(2 * Math.PI * s * s * (3 - 2 * s))); if (s < 1) requestAnimationFrame(go); }; requestAnimationFrame(go); }, { threshold: 0.45 }).observe(box); }
 
+/* ---------- the real tower: a small clip of ten minutes with the weather, renewed once a day (tools/make_clip.py) ---------- */
+const AIR = { sun: '<circle cx="10" cy="10" r="3.9"/><path d="M10 1.6v2M10 16.4v2M1.6 10h2M16.4 10h2M4.1 4.1l1.4 1.4M14.5 14.5l1.4 1.4M4.1 15.9l1.4-1.4M14.5 5.5l1.4-1.4"/>', cloud: '<path d="M5.8 15.4a3.5 3.5 0 0 1-.3-7 4.9 4.9 0 0 1 9.3-.6 3.8 3.8 0 0 1-.4 7.6z"/>', rain: '<path d="M5.8 12.4a3.5 3.5 0 0 1-.3-7 4.9 4.9 0 0 1 9.3-.6 3.8 3.8 0 0 1-.4 7.6zM7 15.2l-.9 2.6M10.6 15.2l-.9 2.6M14.2 15.2l-.9 2.6"/>', snow: '<path d="M5.8 12.4a3.5 3.5 0 0 1-.3-7 4.9 4.9 0 0 1 9.3-.6 3.8 3.8 0 0 1-.4 7.6zM6.4 15.4v.01M10 15.4v.01M13.6 15.4v.01M8.2 18v.01M11.8 18v.01"/>' };
+async function past() {
+  const a = await fetch("data/now.json", { cache: "no-cache" }).then((r) => (r.ok ? r.json() : null)).catch(() => null), x = a?.air; if (!x || Date.now() / 1000 - a.to > 14 * 86400) return;
+  const film = real.querySelector("video"), hard = x.kind === "snow" ? [0.5, 2.5] : [2.5, 10], name = x.kind === "sleet" ? "Sleet" : (x.rate < hard[0] ? "Light " : x.rate < hard[1] ? "" : "Heavy ") + x.kind, minus = (v) => v.toFixed(1).replace("-", "\u2212"), sunny = x.cloud < 60, span = (q, f) => (q[0] === q[1] ? f(q[0]) : `${f(q[0])} to ${f(q[1])}`);
+  const now = [x.on ? `${name[0].toUpperCase() + name.slice(1)} ${x.rate.toFixed(1)} mm/h` : x.cloud < 20 ? "Clear" : sunny ? "Partly cloudy" : x.cloud < 88 ? "Mostly cloudy" : "Overcast", x.T != null && `${minus(x.T)} °C`, x.ws != null && `wind ${x.ws.toFixed(1)} m/s${x.wd != null && x.ws >= 0.5 ? " " + way(x.wd) : ""}`].filter(Boolean);
+  real.querySelector("time").textContent = `${date(a.to).replace(/ \d+$/, "")}, ${clock(a.from)}\u2013${clock(a.to)} KST`; real.querySelector("p span").textContent = now.join(" \u00b7 "); real.querySelector("p svg").innerHTML = AIR[x.on ? (x.kind === "snow" ? "snow" : "rain") : sunny ? "sun" : "cloud"];
+  film.setAttribute("aria-label", `The real tower and the view along its antenna. It looked ${span(a.b, long)}, at ${span(a.a, (v) => v + "°")} from straight down.`); film.poster = `media/now.webp?t=${a.to}`; film.src = `media/now.mp4?t=${a.to}`;
+  const wide = matchMedia("(min-width: 1040px)"), put = () => { real.classList.toggle("flow", !wide.matches); if (wide.matches) $("#wait").before(real); else stage.after(real); fit(); }, fit = () => { shut = real.hidden || !wide.matches ? null : [real.offsetLeft - 6, real.offsetTop, real.offsetLeft + real.offsetWidth + 6, real.offsetTop + real.offsetHeight + 4]; };
+  real.classList.add("off"); real.hidden = false; put(); wide.addEventListener("change", put); new ResizeObserver(fit).observe(stage); real.querySelector("button").addEventListener("click", () => { film.pause(); real.hidden = true; fit(); stage.focus({ preventScroll: true }); });
+  if (calm) film.controls = true; else new IntersectionObserver(([e]) => { if (e.isIntersecting && !real.hidden) film.play().catch(() => {}); else film.pause(); }).observe(film); requestAnimationFrame(() => real.classList.remove("off"));
+}
+
 /* ---------- start ---------- */
 if (matchMedia("(hover: none)").matches) { hint.textContent = "Tap the fields or the trees to read a value. Drag to look around."; $("#foundHow").textContent = "Drag over the figure"; }
 wetText(); fill($("#inc")); why(); ruler();
 { const send = () => parent !== window && parent.postMessage({ type: "portalHeight", height: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight) }, "*"); addEventListener("load", send); new ResizeObserver(send).observe(document.body); setTimeout(send, 1500); }
 try {
   map = (await loadMap()).map; w = await world(stage); begin(true); look("tower", false); Object.assign(w.state, { show: 1, wet: S.wet }); Object.assign(w.eye, { yaw: w.want.yaw + 9, pitch: w.want.pitch + 5, dist: w.want.dist * 1.5, fov: w.want.fov }); w.eye.at.copy(w.want.at); sync(); w.fit(); w.render(); $("#wait").classList.add("off"); new IntersectionObserver(([e]) => { seen = e.isIntersecting; }, { rootMargin: "80px" }).observe(stage); last = performance.now(); requestAnimationFrame(frame);
-  setTimeout(() => { cold(); dome(today + 3600); const again = (ms) => { if (lead == null && !document.hidden && live) { dome(today + mod(domeT - today + 240, 86400)); coldChart?.mark((domeT - today) / 3600); } if (!calm) setTimeout(() => requestAnimationFrame(again), 70); }; let live = false; new IntersectionObserver(([e]) => { live = e.isIntersecting; }).observe(sky); if (!calm) again(); lastDay(); }, 60);
+  setTimeout(() => { cold(); dome(today + 3600); const again = (ms) => { if (lead == null && !document.hidden && live) { dome(today + mod(domeT - today + 240, 86400)); coldChart?.mark((domeT - today) / 3600); } if (!calm) setTimeout(() => requestAnimationFrame(again), 70); }; let live = false; new IntersectionObserver(([e]) => { live = e.isIntersecting; }).observe(sky); if (!calm) again(); lastDay(); past(); }, 60);
 } catch (e) { console.error(e); $("#wait").textContent = "This browser cannot show the 3D view. The explanations below still work."; }

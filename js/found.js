@@ -1,9 +1,9 @@
 /* "From signal to soil moisture": a virtual tower scans the ground around it at 60 degrees, before and after rain, and the soil moisture is found from the two numbers that it receives. Everything here is simulated.
    Soil: the made-up map of the 3D view as the beam sees it (REL, made by tools/make_above.py together with the picture steps/above.webp).
    Model: antenna() of model.js for a field with short grass. Search: soil moisture and opacity of the plants are both unknown and are found from both polarizations together, as the dual channel algorithm of the SMAP satellite does. */
-import { antenna } from "./model.js?v=d94dd333";
-import { RAD, clamp } from "./astro.js?v=d94dd333";
-import { MOIST, turn } from "./world.js?v=d94dd333";
+import { antenna } from "./model.js?v=611cf532";
+import { RAD, clamp } from "./astro.js?v=611cf532";
+import { MOIST, turn } from "./world.js?v=611cf532";
 
 const ANGLE = 60, FROM = -60, STEP = 4, ENDS = [-62, 196], SPEED = 29, DRY = 0.3, WET = 0.5;          // degrees, degrees per second, soil moisture of the whole map before and after the rain
 const REL = [.519, .520, .520, .522, .524, .527, .528, .537, .549, .570, .595, .623, .640, .660, .691, .708, .723, .748, .769, .777, .790, .790, .806, .808, .805, .808, .819, .820, .838, .843, .864, .861, .865, .855, .829, .807, .782, .757, .730, .731, .725, .728, .753, .781, .782, .792, .787, .790, .791, .780, .764, .741, .720, .691, .670, .656, .638, .622, .606, .592, .583, .576, .577, .581, .586];

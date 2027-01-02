@@ -1,6 +1,6 @@
 /* Where the Sun, the Moon, the planets, the stars and the Milky Way stand over Hampyeong, and what the calculated beam takes in.
    Checked against astropy: directions within 0.1 degrees */
-import { MAP, BEAM } from "./skydata.js?v=d94dd333";
+import { MAP, BEAM } from "./skydata.js?v=611cf532";
 
 export const RAD = Math.PI / 180, TAU = 2 * Math.PI, LAT = 35.01, LON = 126.55;
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), mod = (x, n = 360) => ((x % n) + n) % n, C = (d) => Math.cos(d * RAD), S = (d) => Math.sin(d * RAD);
