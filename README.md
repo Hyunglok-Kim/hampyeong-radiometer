@@ -1,4 +1,4 @@
-# L-band radiometer Soil Moisture at NASA-GIST site
+# L-band Radiometer Soil Moisture at NASA-GIST site
 
 The public page of the L-band radiometer at the NASA-GIST Cal/Val site in Hampyeong, Korea, made by the GIST HydroAI Lab. It is shown at https://hydroai.net/data#radiometer.
 
